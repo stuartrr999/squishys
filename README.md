@@ -1,4 +1,4 @@
-# Squishy maker
+# Lily’s Squishy’s!
 
 A 3D squishy toy maker. Pick a shape and colours, decorate it with eyes, ears, hats and bow ties, then squish it. Pick a background too: holiday scenes and accessories appear on their own days.
 

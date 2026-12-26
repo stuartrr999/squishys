@@ -3,7 +3,7 @@
 <head>
 <meta charset="utf-8">
 <title>Squishy maker</title>
-<meta name="claude:search" content="A 3D squishy toy maker for children. Pick a soft shape such as a mochi, cat, star or donut, choose colours and patterns, then decorate it with eyes, noses, mouths, ears, hats, bow ties and other accessories. Squash, stretch, twist, poke and splat it, and keep favourites on a shelf. Bright toy-box look with hills and clouds. Also a kawaii dress-up game or virtual squishy simulator.">
+<meta name="claude:search" content="A 3D squishy toy maker for children. Pick a soft shape such as a mochi, cat, star or donut, choose colours and patterns, then decorate it with eyes, noses, mouths, ears, hats, bow ties and other accessories. Squash, stretch, twist, poke and splat it, choose a background, and keep favourites on a shelf. Holiday scenes and accessories appear at the right time of year. Bright toy-box look. Also a kawaii dress-up game or virtual squishy simulator.">
 <meta name="viewport" content="width=device-width,initial-scale=1">
 <link rel="stylesheet" href="https://fonts.googleapis.com/css2?family=Grandstander:wght@500;700;800&display=swap">
 <style>
@@ -18,6 +18,15 @@ button{cursor:pointer;touch-action:manipulation;-webkit-user-select:none;user-se
 :focus-visible{outline:3px solid var(--ink);outline-offset:2px}
 #stage{position:relative;overflow:hidden;background:var(--sky)}
 #scenery{position:absolute;inset:0;width:100%;height:100%}
+#stage[data-tone=dark] h1{color:#eef2ff}#stage[data-tone=light] h1{color:#3a1530}
+.card .pic{display:block;width:calc(100% - 8px);margin:2px auto 6px;border-radius:12px;aspect-ratio:1}
+.fall{animation:fall var(--t) linear var(--d) infinite}.rise{animation:fall var(--t) linear var(--d) infinite reverse}
+.burst{opacity:0;animation:burst 9s ease-out var(--d) infinite}.bat{animation:fly 17s linear var(--d) infinite}.wing{animation:flap .5s ease-in-out infinite alternate}
+@keyframes fall{from{transform:translate(0,-40px) rotate(0)}to{transform:translate(50px,850px) rotate(240deg)}}
+@keyframes burst{0%{opacity:0;transform:scale(.2)}4%{opacity:1}22%{opacity:.9;transform:scale(1)}38%,100%{opacity:0;transform:scale(1.12) translateY(12px)}}
+@keyframes fly{from{transform:translateX(-120px)}to{transform:translateX(920px)}}@keyframes flap{to{transform:scaleY(.55)}}
+.card .fall,.card .rise{animation:none;transform:translateY(var(--y))}.card .burst{animation:none;opacity:1}.card .bat{animation:none;transform:translateX(var(--x))}.card .wing{animation:none}
+@media(prefers-reduced-motion:reduce){.fall,.rise{animation:none;transform:translateY(var(--y))}.burst{animation:none;opacity:1}.bat{animation:none;transform:translateX(var(--x))}.wing{animation:none}}
 #view{position:absolute;inset:0;width:100%;height:100%;touch-action:none;cursor:grab;display:block}
 #top{position:absolute;inset:12px 16px auto;display:flex;gap:8px;align-items:flex-start;pointer-events:none}
 #top>*{pointer-events:auto}
@@ -36,8 +45,8 @@ button{cursor:pointer;touch-action:manipulation;-webkit-user-select:none;user-se
 #squish:active,#squish.on{transform:translateY(5px) scale(1.07,.86);box-shadow:0 2px 0 var(--hotd)}
 #msg{position:absolute;inset:40% 16px auto;text-align:center;font-weight:700;font-size:20px;color:light-dark(#0d3a55,#fff);pointer-events:none}
 #panel{display:flex;flex-direction:column;background:var(--bg)}
-#tabs{display:grid;grid-template-columns:repeat(5,minmax(0,1fr));background:var(--hot);padding:6px 6px 0;gap:3px;flex:none}
-#tabs button{min-height:44px;border:0;border-radius:14px 14px 0 0;background:none;color:#fff;font-weight:700;padding:4px 2px 0;font-size:clamp(13px,3.7vw,16px)}
+#tabs{display:flex;background:var(--hot);padding:6px 6px 0;gap:3px;flex:none}
+#tabs button{flex:auto;min-height:44px;border:0;border-radius:14px 14px 0 0;background:none;color:#fff;font-weight:700;padding:4px 2px 0;font-size:clamp(13px,3.7vw,16px)}
 #tabs [aria-selected=true]{background:var(--bg);color:var(--ink)}
 #body{flex:1;overflow-y:auto;padding:14px 16px 24px}
 h2{font-size:17px;font-weight:800;margin:16px 0 8px}h2:first-child{margin-top:0}
@@ -66,16 +75,14 @@ p{margin:8px 0;max-width:60ch}
 @media(min-width:860px){#cats{flex-wrap:wrap}body{grid-template:minmax(0,1fr)/minmax(0,1fr) 420px}#squish{font-size:32px;padding:22px 44px 18px}#act{bottom:26px}#body{padding:18px 20px 28px}}
 @media(max-width:859px){#edit .row{flex-wrap:nowrap;overflow-x:auto;padding-bottom:4px}}
 @media(max-width:480px){#top .pill{padding-inline:11px;font-size:14px}}
+#upright{display:none}
+@media(orientation:landscape) and (max-height:520px) and (min-width:540px) and (pointer:coarse){#upright{display:grid;place-content:center;justify-items:center;gap:14px;position:fixed;inset:0;z-index:9;background:var(--hot);color:#fff;font-weight:800;font-size:26px;text-align:center}#upright svg{width:90px}body>:not(#upright){visibility:hidden}}
 </style>
 </head>
 <body>
+<div id="upright"><svg viewBox="0 0 90 90" fill="none" stroke="#fff" stroke-width="6" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><rect x="28" y="14" width="34" height="62" rx="7"/><path d="M41 66h8M12 58a36 36 0 0 1 4-34M78 32a36 36 0 0 1-4 34M10 28l7-6 5 8M80 62l-7 6-5-8"/></svg>Turn your phone upright to play</div>
 <main id="stage">
-<svg id="scenery" viewBox="0 0 800 800" preserveAspectRatio="xMidYMax slice" aria-hidden="true">
-<circle cx="610" cy="230" r="74" fill="var(--sun)"/>
-<g fill="var(--cloud)"><path d="M60 330a42 42 0 0 1 40-46 62 62 0 0 1 116-14 46 46 0 0 1 58 60z"/><path d="M560 400a34 34 0 0 1 34-38 52 52 0 0 1 96-10 40 40 0 0 1 50 48z"/><path d="M330 170a24 24 0 0 1 24-26 38 38 0 0 1 70-6 28 28 0 0 1 36 32z" opacity=".7"/></g>
-<path d="M-400 640Q-120 440 190 570T720 520T1300 600V800H-400z" fill="var(--hill2)"/>
-<path d="M-400 700Q0 560 400 620T1300 680V800H-400z" fill="var(--hill)"/>
-</svg>
+<svg id="scenery" viewBox="0 0 800 800" preserveAspectRatio="xMidYMax slice" aria-hidden="true"></svg>
 <canvas id="view" tabindex="0" aria-label="Your squishy. Drag the background to turn it, press it to poke it. Arrow keys turn it, or move the picked decoration."></canvas>
 <div id="msg">Warming up the squishies…</div>
 <div id="top"><h1>Squishy maker<input id="name" aria-label="Squishy's name" maxlength="16" autocomplete="off" spellcheck="false"></h1>
@@ -89,6 +96,8 @@ p{margin:8px 0;max-width:60ch}
 {
 const $=i=>document.getElementById(i), V=(x,y,z)=>new THREE.Vector3(x,y,z);
 const calm=matchMedia('(prefers-reduced-motion:reduce)').matches;
+const load=(k,d)=>{try{return JSON.parse(localStorage.getItem(k))??d}catch{return d}};
+const store=(k,v)=>{try{localStorage.setItem(k,JSON.stringify(v));return true}catch{return false}};
 const esc=s=>String(s).replace(/[&<>"']/g,c=>'&#'+c.charCodeAt(0)+';');
 
 /* ---------- Squishy shapes, as distance functions: negative inside, positive outside ---------- */
@@ -228,7 +237,80 @@ const D={
  starry:{t:'Extras',n:'Star',m:'s',x:0,ox:-.35,y:-.45,c:'#ffc21a',g:()=>[[puff(star(.2),.07),'c']]},
  plaster:{t:'Extras',n:'Plaster',m:'s',x:0,ox:.5,y:.4,c:'#f2b184',g:()=>[[at(puff(t=>[.24*Math.sign(cos(t))*abs(cos(t))**.5,.085*Math.sign(sin(t))*abs(sin(t))**.6],.035),0,0,0,.5),'c'],[at(ball(.075,.07,.03),0,0,.025,.5),'#ffe3cc']]}
 };
-const CATS=[...new Set(Object.values(D).map(d=>d.t))];
+/* ---------- Holidays, on the same days as On My Fridge and On My Map ---------- */
+const HOL={easter:'Easter',halloween:'Halloween',bonfire:'Bonfire Night',christmas:'Christmas',newyear:'New Year’s Eve'};
+function easterSunday(year){const f=Math.floor,a=year%19,b=f(year/100),c=year%100,g=f((b-f((b+8)/25)+1)/3),h=(19*a+b-f(b/4)-g+15)%30,l=(32+2*(b%4)+2*f(c/4)-h-c%4)%7,m=f((a+11*h+22*l)/451),n=h+l-7*m+114;return Date.UTC(year,f(n/31)-1,n%31+1)}
+function holidayOn(now){const y=now.getFullYear(),m=now.getMonth()+1,d=now.getDate();
+  if(m===10&&d===31)return'halloween';if(m===11&&d===5)return'bonfire';if(m===12&&d===31)return'newyear';if(m===12&&d>=11||m===1&&d<=6)return'christmas';
+  const e=(easterSunday(y)-Date.UTC(y,m-1,d))/864e5;return e>=0&&e<=2?'easter':null}
+const today=()=>holidayOn(new Date());
+// a tube that gets thinner
+const taper=(pts,a,b,seg=28)=>{const c=new THREE.CatmullRomCurve3(pts.map(p=>V(p[0],p[1],p[2]||0))),g=new THREE.TubeGeometry(c,seg,1,14),P=g.attributes.position;for(let i=0;i<P.count;i++){const t=Math.floor(i/15)/seg,o=c.getPointAt(t),k=a+(b-a)*t;P.setXYZ(i,o.x+(P.getX(i)-o.x)*k,o.y+(P.getY(i)-o.y)*k,o.z+(P.getZ(i)-o.z)*k)}return g};
+const round=(n,f)=>[...Array(n)].map((_,i)=>f(i/n*2*PI,i));
+const PARTY=['#e3174e','#ffd23c','#19b5d8','#7ed957','#ff8a3c'];
+// h: the holidays it can be picked in. Once a squishy is wearing one, it keeps it.
+Object.assign(D,{
+ santa:{h:'christmas',n:'Santa hat',m:'u',x:0,c:'#e0182d',a:.3,s:1.15,g:()=>[[taper([[0,-.05],[0,.18],[.07,.4],[.27,.5],[.45,.32]],.42,.07),'c'],[new THREE.TorusGeometry(.4,.1,10,32).rotateX(PI/2),WH],[at(ball(.13),.46,.27),WH]]},
+ antlers:{h:'christmas',n:'Antlers',m:'u',x:.6,c:'#8a5237',a:.5,g:()=>[[[[0,-.06],[.09,.22],[.07,.48],[.15,.7]],.06,.03],[[[.08,.22],[.23,.32],[.29,.48]],.045,.025],[[[.07,.42],[-.05,.52],[-.07,.64]],.04,.022]].flatMap(([l,a,b])=>[[taper(l,a,b),'c'],[at(ball(b),...l.at(-1)),'c']])},
+ rudolph:{h:'christmas',n:'Reindeer nose',m:'f',x:0,y:-.05,c:'#ff1f35',g:()=>[[at(ball(.16,.14,.15),0,0,.07),'c'],[at(ball(.05,.035,.03),.05,.07,.18),WH]]},
+ beard:{h:'christmas',n:'Santa beard',m:'s',x:0,y:-.36,c:WH,g:()=>[[-.4,.16],[-.34,.02],[-.22,-.08],[-.08,-.1],[.08,-.1],[.22,-.08],[.34,.02],[.4,.16],[-.22,-.23],[-.07,-.27],[.07,-.27],[.22,-.23],[-.1,-.4],[.1,-.4],[0,-.5]].map(([x,y])=>[at(ball(.125,.125,.1),x,y),'c'])},
+ holly:{h:'christmas',n:'Holly',m:'u',x:0,c:'#e0182d',a:.5,g:()=>[...[.35,PI-.35].map(a=>[at(puff(t=>{const[x,y]=wing(.46,.17)(t);return[x,y*(1+.3*cos(t*7))]},.06,56),0,0,0,a).translate(0,.06,.04),'#2f9142']),...[[-.08,.1],[.08,.1],[0,.23]].map(([x,y])=>[at(ball(.09),x,y,.1),'c'])]},
+ cane:{h:'christmas',n:'Candy cane',m:'f',x:0,ox:.62,y:-.25,c:'#e0182d',g:()=>{const l=[[0,-.36],[0,-.1],[0,.14],[.04,.29],[.16,.35],[.28,.28],[.3,.16]],c=new THREE.CatmullRomCurve3(l.map(p=>V(p[0],p[1],.08))),n=11;return[...round(n,(_,i)=>[tube([0,.5,1].map(t=>c.getPointAt((i+t)/n)),.055,false,6),i%2?WH:'c']),[at(ball(.055),0,-.36,.08),'c'],[at(ball(.055),.3,.16,.08),'c']]}},
+ tinsel:{h:'christmas',n:'Tinsel',m:'w',y:-.5,c:'#ffc21a',w:(L,on,s)=>{const c=new THREE.CatmullRomCurve3(L,true),n=130;return c.getSpacedPoints(n).slice(0,n).flatMap((p,i)=>[0,2.1,4.2].map((b,j)=>{const a=b+i*1.3,o=hypot(p.x,p.z)||1,q=.09*s;return[new THREE.SphereGeometry(.045*s,6,5).translate(p.x*(1+cos(a)*q/o),p.y+sin(a)*q,p.z*(1+cos(a)*q/o)),(i+j)%4?'c':WH]}))}},
+
+ witch:{h:'halloween',n:'Witch hat',m:'u',x:0,c:'#33203f',a:.3,g:()=>[[taper([[0,-.03],[0,.3],[.05,.55],[.22,.72]],.34,.03),'c'],[lathe([[0,.02],[.6,-.01],[.63,-.04],[.6,-.07],[0,-.07]]),'c'],[lathe([[.33,.02],[.35,.02],[.325,.13],[.3,.13]]),'#ff7a1a'],[at(new THREE.TorusGeometry(.06,.02,8,20),0,.08,.35),'#ffd23c']]},
+ pumpkin:{h:'halloween',n:'Pumpkin',m:'u',x:0,c:'#ff7a1a',a:.3,g:()=>[...round(9,a=>[ball(.17,.29,.19).translate(sin(a)*.2,.2,cos(a)*.2),'c']),[taper([[0,.42],[.02,.55],[.09,.62]],.05,.035),'#4a8a35'],...[-1,1].map(i=>[at(puff(tri(.08),.03),i*.13,.26,.35),INK]),[at(puff(t=>[.15*cos(t),sin(t)>0?.01:.09*sin(t)],.03),0,.15,.38),INK]]},
+ batwings:{h:'halloween',n:'Bat wings',m:'f',x:.32,y:.15,back:1,c:'#33203f',g:()=>[[.75,.95],[.2,.85],[-.35,.62]].flatMap(([a,l])=>[[at(puff(t=>{const[x,y]=wing(l,.2)(t);return[l-x,y]},.04),0,0,0,PI-a),'c'],[taper([[0,0,.03],[-cos(a)*l,sin(a)*l,.03]],.04,.015),'#7b4a96']])},
+ spider:{h:'halloween',n:'Spider',m:'s',x:0,ox:.42,y:.45,c:'#33203f',g:()=>[[ball(.13,.14,.11),'c'],[at(ball(.09,.08,.09),0,-.14),'c'],...[-1,1].flatMap(i=>[.7,.25,-.2,-.65].map(a=>[tube([[i*.08,-.04+a*.08,.04],[i*.2,a*.25+.06,.1],[i*.29,a*.42-.06,.01]],.014,false,10),'c'])),...[-1,1].map(i=>[at(ball(.03,.035,.02),i*.04,-.15,.085),WH])]},
+ bolts:{h:'halloween',n:'Monster bolts',m:'f',x:1,y:-.3,side:1,c:'#9aa7b5',g:()=>[[new THREE.CylinderGeometry(.06,.06,.26,16).rotateX(PI/2).translate(0,0,.1),'c'],[new THREE.CylinderGeometry(.12,.12,.08,6).rotateX(PI/2).translate(0,0,.24),'c']]},
+ stitches:{h:'halloween',n:'Stitches',m:'s',x:0,ox:-.42,y:.42,c:INK,g:()=>parts([...line([[-.2,-.06],[0,0],[.2,.06]],.02),...[-.13,0,.13].flatMap(x=>line([[x-.03,x*.3+.08],[x+.03,x*.3-.08]],.018))],'c')},
+
+ rocket:{h:'bonfire newyear',n:'Rocket',m:'u',x:0,c:'#e3174e',a:.3,g:()=>[[lathe([[0,.02],[.15,.02],[.16,.4],[0,.4]]),WH],[lathe([[0,.72],[.03,.68],[.2,.4],[0,.38]]),'c'],...[.1,.24].map(y=>[lathe([[.15,y],[.17,y],[.17,y+.06],[.15,y+.06]]),'c']),...round(3,a=>[puff(tri(.15),.03).translate(.2,.06,0).rotateY(a+PI/2),'#19b5d8'])]},
+ sparkler:{h:'bonfire newyear',n:'Sparklers',m:'f',x:1.05,y:-.1,side:1,c:'#ffd23c',g:()=>[[tube([[0,-.05,0],[0,.1,.2],[0,.3,.38]],.018),'#7d7480'],...[...Array(26)].map((_,i)=>{const y=1-2*(i+.5)/26,q=sqrt(1-y*y),a=i*2.4,k=i%2?.24:.17,v=[cos(a)*q*k,.36+y*k,.42+sin(a)*q*k];return[taper([[0,.36,.42],v],.016,.006,3),i%3?'c':WH]}),[at(ball(.05),0,.36,.42),WH]]},
+ toffee:{h:'bonfire',n:'Toffee apple',m:'f',x:0,ox:.6,y:-.3,c:'#b3122a',g:()=>[[at(ball(.18,.17,.17),0,.12,.14),'c'],[at(ball(.04,.055,.02),.07,.18,.285),WH],[tube([[0,0,.14],[0,-.34,.14]],.025),'#e6c58f']]},
+ wheel:{h:'bonfire',n:'Catherine wheel',m:'s',x:0,ox:-.45,y:.42,c:'#ff7a1a',g:()=>[[tube([...Array(30)].map((_,i)=>[cos(i*.55)*i*.0065,sin(i*.55)*i*.0065,.05]),.022,false,110),'c'],...round(8,(a,i)=>[at(ball(.03),cos(a)*.27,sin(a)*.27,.03),PARTY[i%5]])]},
+
+ bonnet:{h:'easter',n:'Easter bonnet',m:'u',x:0,c:'#ffe08a',a:.3,g:()=>[[lathe([[0,.34],[.2,.31],[.33,.16],[.36,.02],[.62,-.03],[.63,-.06],[0,-.08]]),'c'],[lathe([[.355,.02],[.375,.02],[.36,.11],[.33,.11]]),'#ff7eac'],...[-.7,-.25,.25,.7].flatMap((a,i)=>[[puff(flower(.12),.04,50).translate(0,.08,.38).rotateY(a),['#ffffff','#cfaaf5','#ff9dbb','#8fd3ff'][i]],[ball(.04,.04,.03).translate(0,.08,.42).rotateY(a),'#ffc21a']])]},
+ egg:{h:'easter',n:'Painted egg',m:'u',x:0,c:'#7de0bd',a:.3,g:()=>{const e=(a,b)=>lathe([...Array(9)].map((_,i)=>{const t=a+(b-a)*i/8,y=-cos(t*PI);return[.27*sin(t*PI)*(1-.16*y),.3+.36*y]}));return[[e(0,.28),'c'],[e(.28,.4),'#ffd84a'],[e(.4,.6),'#ff7eac'],[e(.6,.72),'#ffd84a'],[e(.72,1),'c'],...round(8,a=>[ball(.04).translate(sin(a)*.27,.3,cos(a)*.27),WH])]}},
+ chick:{h:'easter',n:'Chick',m:'u',x:0,c:'#ffd84a',a:.2,g:()=>[[at(ball(.26,.22,.25),0,.16),'c'],[at(ball(.18),0,.42,.05),'c'],...[-1,1].flatMap(i=>[[at(ball(.028),i*.075,.46,.21),INK],[at(ball(.06,.12,.15),i*.25,.18),'c']]),[new THREE.ConeGeometry(.05,.11,12).rotateX(PI/2).translate(0,.4,.26),'#ff8420'],[taper([[0,.58,.05],[.03,.66,.03]],.025,.012),'c']]},
+ daffodil:{h:'easter',n:'Daffodil',m:'s',x:0,ox:.52,y:.44,c:'#ffdf3d',g:()=>[...round(6,a=>[at(puff(leaf(.09,.14),.03),0,.14,.02).rotateZ(a),'c']),[lathe([[.05,0],[.08,.1],[.12,.16],[.1,.16],[.05,.05],[0,.04]]).rotateX(PI/2),'#ff8f1f']]},
+
+ goldhat:{h:'newyear',n:'Glitter hat',m:'u',x:0,c:'#ffc21a',a:.3,g:()=>[[lathe([[0,.56],[.3,.56],[.33,.53],[.28,.03],[.5,.03],[.52,0],[.5,-.03],[0,-.06]]),'c'],[lathe([[.29,.05],[.3,.05],[.31,.17],[.29,.17]]),INK],...round(22,(a,i)=>[ball(.022).translate(sin(a*3)*.315,.22+i*.014,cos(a*3)*.315),WH])]},
+ blower:{h:'newyear',n:'Party blower',m:'f',x:0,y:-.27,c:'#19b5d8',g:()=>[[taper([[0,0,-.02],[0,-.02,.2]],.03,.06),'#ffd23c'],[taper([[0,-.02,.2],[0,-.03,.55],[0,.02,.7],[0,.12,.7],[0,.13,.6],[0,.07,.58]],.065,.05,40),'c'],...[.3,.4,.5].map(z=>[new THREE.TorusGeometry(.066,.012,8,20).translate(0,-.028,z),WH])]},
+ confetti:{h:'newyear',n:'Confetti',m:'s',x:0,y:.35,c:'#e3174e',g:()=>[[-.5,.1],[-.36,.24],[-.2,.12],[-.04,.27],[.12,.14],[.28,.25],[.42,.08],[.54,.2],[-.6,-.12],[.62,-.1]].map(([x,y],i)=>[at(ball(.05,.028,.02),x,y,.01,i*1.3),i%5?PARTY[i%5]:'c'])}
+});
+for(const k in D)if(D[k].h)D[k].t='Holiday';
+const CATS=[...new Set(Object.values(D).filter(d=>!d.h).map(d=>d.t))];
+
+/* ---------- Backgrounds: 800 square, filling the stage from the bottom ---------- */
+const C=(x,y,r,f,o='')=>`<circle cx="${x}" cy="${y}" r="${r}" fill="${f}" ${o}/>`,P=(d,f,o='')=>`<path d="${d}" fill="${f}" ${o}/>`,G=(x,y,k,h)=>`<g transform="translate(${x} ${y}) scale(${k})">${h}</g>`;
+const sky=f=>`<path d="M-900-900H1700V900H-900z" fill="${f}"/>`,rnd=i=>{const v=Math.sin(i*127.1+3.7)*43758.5;return v-Math.floor(v)},many=(n,f)=>[...Array(n)].map((_,i)=>f(Math.round(rnd(i)*800),Math.round(rnd(i+500)*560),i)).join('');
+const puffy=f=>P('M0 60a42 42 0 0 1 40-46A62 62 0 0 1 156 0a46 46 0 0 1 58 60z',f);
+const ground=(b,f)=>P('M-900 640Q-120 440 190 570T720 520T1700 600V900H-900z',b)+P('M-900 700Q0 560 400 620T1700 680V900H-900z',f);
+const drift=(n,cls,h)=>[...Array(n)].map((_,i)=>`<g transform="translate(${(i*173+40)%800} 0)"><g class="${cls}" style="--t:${11+i%5*2}s;--d:${-i*2.3}s;--y:${(i*211+60)%760}px">${h(i)}</g></g>`).join('');
+const star5=(x,y,k,f)=>G(x,y,k,P('M0-10L3-3.5L10-3L4.5 1.5L6 9L0 5L-6 9L-4.5 1.5L-10-3L-3-3.5z',f));
+const tree=(x,y,k,a,b='')=>G(x,y,k,P('M-9 0h18v26h-18z','#7a4a2c')+P('M0-150L46-72H24L62-30H34L74 6H-74L-34-30H-62L-24-72H-46z',a)+b);
+const boom=(x,y,k,d,f)=>`<g transform="translate(${x} ${y}) scale(${k})"><g class="burst" style="--d:${d}s">${[...Array(12)].map((_,i)=>`<g transform="rotate(${i*30})"><path d="M0-14V-54" stroke="${f}" stroke-width="5" stroke-linecap="round"/>${C(0,-68,5,f)}</g>`).join('')}</g></g>`;
+const city=(f,w)=>[[-60,150],[40,210],[120,130],[200,175],[540,150],[620,230],[700,140],[780,190]].map(([x,h])=>P(`M${x} 720v-${h}h72v${h}z`,f)+[0,1,2].map(j=>P(`M${x+14} ${738-h+j*34}h14v16h-14zM${x+44} ${738-h+j*34}h14v16h-14z`,(x/20+j)%3<1?f:w)).join('')).join('');
+const BG={
+ hills:{n:'Sunny hills',svg:()=>C(610,230,74,'var(--sun)')+G(60,270,1,puffy('var(--cloud)'))+G(560,350,.85,puffy('var(--cloud)'))+G(330,150,.6,puffy('var(--cloud)'))+ground('var(--hill2)','var(--hill)')},
+ beach:{n:'Beach',tone:'light',svg:()=>sky('#9be3f5')+C(170,190,70,'#ffe45c')+G(500,170,.8,puffy('#fff'))+P('M-900 430H1700V900H-900z','#22a7c9')+P('M-900 500q50-22 100 0t100 0t100 0t100 0t100 0t100 0t100 0t100 0t100 0t100 0t100 0t100 0t100 0t100 0t100 0t100 0t100 0t100 0t100 0t100 0t100 0t100 0t100 0t100 0t100 0t100 0V900H-900z','#58c9dd')+P('M-900 600Q200 520 800 585T1700 560V900H-900z','#ffdf9a')+G(640,430,1,P('M-6-40h12V200h-12z','#fff')+P('M-130-20A130 118 0 0 1 130-20z','#ff5f6d')+P('M-52-20A60 118 0 0 1 52-20z','#fff')+P('M-16-20A18 118 0 0 1 16-20z','#ff5f6d'))+G(120,400,1.1,P('M-60 0H60L40 30H-40z','#e3174e')+P('M-4-100V-6H-56z','#fff')+P('M6-84V-6H48z','#ffd23c'))+star5(80,690,3.4,'#ff8a3c')},
+ sea:{n:'Under the sea',tone:'dark',svg:()=>sky('#0f7fa8')+P('M-900-900H1700V180Q700 260 300 170T-900 220z','#1b9cc4')+P('M100-20L210-20L120 600L-60 600zM420-20L500-20L640 600L480 600z','#ffffff','opacity=".09"')+P('M-900 640Q0 540 420 610T1700 580V900H-900z','#e9cf8d')+[[60,1],[110,.7],[700,1.1],[750,.8]].map(([x,k])=>G(x,660,k,P('M-12 0Q-50-90-6-150T0-300Q50-220 14-150T14 0z','#1f9d74'))).join('')+G(640,640,1,P('M-60 0q-20-60 10-90q14 30 16 50q0-60 26-100q20 50 12 96q16-30 40-46q6 60-24 90z','#ff6f7d'))+[[130,250,1,'#ffb02e'],[660,180,-1,'#ff6fa5'],[90,440,.7,'#ffe45c']].map(([x,y,k,f])=>`<g transform="translate(${x} ${y}) scale(${k} ${abs(k)})">${P('M-50 0L-88-30V30z',f)}<ellipse rx="58" ry="36" fill="${f}"/>${C(28,-8,9,'#fff')+C(31,-8,5,INK)}</g>`).join('')+drift(12,'rise',i=>`<circle r="${7+i%4*5}" fill="#fff" fill-opacity=".25" stroke="#fff" stroke-width="2"/>`)},
+ space:{n:'Outer space',tone:'dark',svg:()=>sky('#231447')+many(60,(x,y,i)=>C(x,y,1.5+i%3,i%5?'#fff':'#ffe45c'))+C(640,210,82,'#ff8a5c')+C(612,186,16,'#e86a40')+C(668,236,24,'#e86a40')+C(660,170,9,'#e86a40')+G(140,200,1,`<g transform="rotate(-18)">${C(0,0,48,'#4fd0d6')}<ellipse rx="86" ry="18" fill="none" stroke="#ffe08a" stroke-width="10"/>${P('M-48 0A48 48 0 0 1 48 0z','#4fd0d6')}</g>`)+G(110,440,1,'<g transform="rotate(24)">'+P('M0-90Q44-40 30 40H-30Q-44-40 0-90z','#fff')+P('M-30 10L-58 52L-28 40zM30 10L58 52L28 40z','#e3174e')+C(0,-24,15,'#19b5d8')+P('M-18 42H18L0 96z','#ffb02e')+'</g>')+ground('#7a63b8','#9c86d6')+C(90,700,34,'#8570c2')+C(700,660,42,'#8570c2')+C(620,740,20,'#8570c2')},
+ sweets:{n:'Sweetie land',tone:'light',svg:()=>sky('#ffc6dc')+G(60,230,1,puffy('#fff'))+G(540,150,.8,puffy('#fff'))+P('M-900 600Q-60 380 200 560T700 500T1700 560V900H-900z','#a4e6d3')+P('M-900 690Q0 560 400 620T1700 680V900H-900z','#fff0d6')+[[110,470,'#ff5f8a','#fff'],[690,420,'#19b5d8','#fff'],[30,540,'#ffb02e','#fff']].map(([x,y,a,b])=>P(`M${x-7} ${y}h14v220h-14z`,'#fff')+C(x,y,62,a)+`<path d="M${x} ${y}q18-14 24 6t-24 26t-42-24t36-50t62 36" fill="none" stroke="${b}" stroke-width="11" stroke-linecap="round"/>`).join('')+[[620,650,'#ff7eac'],[700,690,'#9a63dd'],[190,690,'#ffd23c'],[60,720,'#5cbdf5']].map(([x,y,f])=>P(`M${x-38} ${y+34}V${y}a38 38 0 0 1 76 0v34z`,f)+C(x-14,y-12,7,'#fff')).join('')},
+ forest:{n:'Magic forest',tone:'light',svg:()=>sky('#c9efd8')+[...Array(9).keys()].map(i=>tree(i*110-40,560,1.5,'#8fd0ac')).join('')+P('M-900 580Q200 500 800 560T1700 540V900H-900z','#6abf83')+tree(70,610,1.9,'#2f8f5b')+tree(740,600,2.1,'#2f8f5b')+tree(190,580,1.2,'#3fa76c')+tree(620,570,1.1,'#3fa76c')+P('M-900 690Q0 580 400 620T1700 660V900H-900z','#4fae6c')+[[110,700,1],[690,720,1.2],[610,680,.7]].map(([x,y,k])=>G(x,y,k,P('M-13-10h26v46h-26z','#fff0d6')+P('M-46 0A46 46 0 0 1 46 0z','#e8354f')+C(-18,-16,7,'#fff')+C(12,-26,8,'#fff')+C(26,-9,5,'#fff'))).join('')},
+ easter:{h:1,tone:'light',svg:()=>sky('#d8f1fb')+C(150,180,64,'#ffe98a')+G(500,190,.9,puffy('#fff'))+ground('#a7d977','#8ccb5c')+[[90,650,'#ff9dbb','#fff'],[180,700,'#8fd3ff','#ffe08a'],[700,650,'#ffd84a','#ff7eac'],[610,710,'#cfaaf5','#fff']].map(([x,y,a,b])=>G(x,y,1,P('M0-62C34-62 46-10 46 10A46 46 0 0 1-46 10C-46-10-34-62 0-62z',a)+P('M-45 0L-30-14L-15 0L0-14L15 0L30-14L45 0L46 16L30 2L15 16L0 2L-15 16L-30 2L-46 16z',b))).join('')+[[30,560],[250,600],[560,570],[770,560],[650,590]].map(([x,y])=>P(`M${x-3} ${y}h6v60h-6z`,'#4f9a35')+[0,60,120,180,240,300].map(a=>`<ellipse cx="${x}" cy="${y-17}" rx="8" ry="15" fill="#ffe14a" transform="rotate(${a} ${x} ${y})"/>`).join('')+C(x,y,10,'#ff8f1f')).join('')+G(730,470,1,`<ellipse cx="-16" cy="-86" rx="11" ry="42" fill="#fff"/><ellipse cx="16" cy="-86" rx="11" ry="42" fill="#fff"/><ellipse cx="16" cy="-82" rx="5" ry="28" fill="#ffb3cc"/><ellipse cx="-16" cy="-82" rx="5" ry="28" fill="#ffb3cc"/><ellipse cy="50" rx="50" ry="56" fill="#fff"/>${C(0,-24,38,'#fff')+C(-13,-28,5,INK)+C(13,-28,5,INK)+C(0,-14,5,'#ff7eac')}`)},
+ halloween:{h:1,tone:'dark',svg:()=>sky('#4b2a6b')+C(600,210,96,'#ffd98a')+many(26,(x,y,i)=>C(x,y*.7,1.5+i%2,'#ffe9b8'))+G(150,560,1,P('M-90 60V-90H-60V-150L-30-200L0-150V-110H40V-170L66-216L92-170V60z','#2a1640')+P('M-44-130h28v34h-28zM56-150h22v30h-22zM-60-50h30v40h-30zM20-60h34v44h-34z','#ffb52e'))+P('M-900 640Q-120 480 190 590T720 550T1700 600V900H-900z','#38204f')+P('M-900 700Q0 580 400 630T1700 680V900H-900z','#5a3a24')+[[90,690,1],[690,660,1.2],[600,730,.7]].map(([x,y,k])=>G(x,y,k,P('M-6-66h14v24h-14z','#4a8a35')+`<ellipse cx="-30" rx="34" ry="44" fill="#e8620c"/><ellipse cx="30" rx="34" ry="44" fill="#e8620c"/><ellipse rx="34" ry="47" fill="#ff7f1f"/>`+P('M-32-6L-20-26L-8-6zM8-6L20-26L32-6zM-34 8H34Q20 34 0 34T-34 8z','#ffe45c'))).join('')+[[250,0,560],[130,-8,80]].map(([y,d,x])=>`<g transform="translate(0 ${y})"><g class="bat" style="--d:${d}s;--x:${x}px"><g class="wing">${P('M0 0C-14-20-44-24-68-14C-56-8-54 2-58 10C-46 4-36 8-32 16C-24 8-12 8-6 14H6C12 8 24 8 32 16C36 8 46 4 58 10C54 2 56-8 68-14C44-24 14-20 0 0z','#1c0f2b')}</g>${P('M-10 6L-8-16L-2-8H2L8-16L10 6L0 18z','#1c0f2b')}</g></g>`).join('')},
+ bonfire:{h:1,tone:'dark',svg:()=>sky('#152552')+many(34,(x,y,i)=>C(x,y,1.5+i%2,'#fff'))+boom(140,210,1.3,0,'#ffc93c')+boom(650,170,1.5,-6.5,'#ff6f91')+boom(690,390,.9,-3.6,'#7fd8f5')+boom(400,90,.9,-1.8,'#a5e06a')+P('M-900 620Q-60 500 200 580T720 550T1700 600V900H-900z','#22386f')+P('M-900 700Q0 590 400 630T1700 680V900H-900z','#33512f')+[[110,680,1.25],[705,665,.8]].map(([x,y,k])=>G(x,y,k,P('M0-150C50-90 70-50 56 0H-56C-72-50-36-70-34-104C-14-94-6-120 0-150z','#ff6a1a')+P('M4-96C34-56 40-28 32 0H-32C-40-34-14-44 4-96z','#ffc93c')+P('M-78 14L70-12L74 4L-74 30zM78 14L-70-12L-74 4L74 30z','#6b3f22'))).join('')},
+ christmas:{h:1,tone:'dark',svg:()=>sky('#24568f')+many(26,(x,y,i)=>C(x,y*.8,1.5+i%2,'#fff'))+C(640,150,52,'#fff6d6')+P('M-900 600Q-60 430 200 560T720 500T1700 580V900H-900z','#bcdcf0')+tree(100,610,2.3,'#1f7a43',[[0,-108,'#ffd23c'],[-22,-80,'#e3174e'],[20,-60,'#5cbdf5'],[-30,-40,'#ffd23c'],[6,-28,'#e3174e'],[40,-8,'#ffd23c'],[-46,-6,'#5cbdf5'],[-4,-6,'#ff8a3c']].map(([x,y,f])=>C(x,y,6,f)).join('')+star5(0,-154,1.7,'#ffd23c'))+tree(250,560,.9,'#2f8f5b')+tree(560,540,1,'#2f8f5b')+P('M-900 690Q0 570 400 620T1700 660V900H-900z','#fff')+G(700,600,1.1,C(0,40,58,'#eaf5fc')+C(0,-36,40,'#eaf5fc')+P('M-46-62h92v10h-92zM-28-112h56v52h-56z','#2b2140')+P('M-28-74h56v12h-56z','#e3174e')+C(-13,-42,5,INK)+C(13,-42,5,INK)+P('M0-34L34-26L0-22z','#ff8420')+P('M-36-8Q0 12 36-8L38 8Q0 26-38 8zM14 6h18l4 44h-18z','#e3174e')+C(0,34,5,INK)+C(0,56,5,INK))+[[190,720,'#e3174e','#ffd23c'],[60,740,'#19a8c9','#fff']].map(([x,y,a,b])=>P(`M${x-34} ${y-34}h68v62h-68z`,a)+P(`M${x-7} ${y-34}h14v62h-14zM${x} ${y-34}q-30-28-30-6t30 6q30-28 30-6t-30 6z`,b)).join('')+drift(26,'fall',i=>C(0,0,4+i%4*2,'#fff'))},
+ newyear:{h:1,tone:'dark',svg:()=>sky('#1a1f52')+many(30,(x,y,i)=>C(x,y*.8,1.5+i%2,'#fff'))+city('#2d3578','#ffd86b')+G(400,690,1,P('M-46 0V-380L0-450L46-380V0z','#3b4594')+C(0,-340,36,'#fff6d6')+`<path d="M0-340V-368M0-340L-4-362" stroke="${INK}" stroke-width="5" stroke-linecap="round"/>`)+boom(130,240,1.4,0,'#ffd23c')+boom(660,200,1.5,-6,'#ff6f91')+boom(560,90,.9,-3.4,'#7fd8f5')+P('M-900 700Q0 600 400 640T1700 680V900H-900z','#c9a13a')+drift(24,'fall',i=>P('M-8-4h16v8h-16z',PARTY[i%5]))}
+};
+for(const k in HOL)BG[k].n=HOL[k];
+const pic=k=>`<svg class="pic" viewBox="0 0 800 800" aria-hidden="true" style="background:var(--sky)">${BG[k].svg()}</svg>`;
+// her choice; until she makes one, or once its holiday has passed, the day's own
+let bg=load('squishy-bg',null);
+const scenery=()=>{const h=today();return BG[bg]&&(!BG[bg].h||bg===h)?bg:h||'hills'};
+let hung='';const hang=()=>{const k=scenery();if(k===hung)return;hung=k;$('scenery').innerHTML=BG[k].svg();$('stage').dataset.tone=BG[k].tone||''};
 const COLS=[['Strawberry','#ff7eac'],['Cherry','#ee3350'],['Orange','#ff8a3c'],['Banana','#ffd84a'],['Lime','#a5db45'],['Mint','#7de0bd'],['Sky','#5cbdf5'],['Blueberry','#4a68e0'],['Grape','#9a63dd'],['Lilac','#cfaaf5'],['Milk','#fff4ea'],['Chocolate','#8a5237'],['Liquorice','#3b2c40']];
 const PATS=['Plain','Fade','Icing','Spots','Stripes','Sparkle','Rainbow'];
 const DCOLS=[...COLS.map(c=>c[1]),'#ffffff','#e3174e'];
@@ -236,10 +318,8 @@ const DCOLS=[...COLS.map(c=>c[1]),'#ffffff','#e3174e'];
 /* ---------- State ---------- */
 const mk=(t,o={})=>({t,s:D[t].s||1,r:0,c:D[t].c,two:D[t].x>0,...o});
 const starter=()=>({name:'Mochi',shape:'mochi',c:'#ff7eac',c2:'#fff4ea',pat:1,decs:['bunear','sparkle','kitty','cheeks','bowtie'].map(t=>mk(t))});
-const load=(k,d)=>{try{return JSON.parse(localStorage.getItem(k))??d}catch{return d}};
-const store=(k,v)=>{try{localStorage.setItem(k,JSON.stringify(v));return true}catch{return false}};
 const valid=s=>s&&SHAPES[s.shape]&&Array.isArray(s.decs)?{...starter(),...s,decs:s.decs.filter(d=>D[d.t])}:null;
-let st,past=[],sel=-1,tab='Shape',cat=CATS[0],shelf=load('squishy-shelf',[]).filter(x=>valid(x.st)),snd=load('squishy-sound',true),feel=load('squishy-feel','Bouncy'),count=load('squishy-count',0);
+let st,past=[],sel=-1,tab='Shape',cat=today()?'Holiday':CATS[0],shelf=load('squishy-shelf',[]).filter(x=>valid(x.st)),snd=load('squishy-sound',true),feel=load('squishy-feel','Bouncy'),count=load('squishy-count',0);
 const snap=()=>JSON.stringify(st);
 const mark=()=>{past.push(snap());if(past.length>60)past.shift()};
 const keep=()=>{store('squishy-now',st);$('undo').disabled=!past.length};
@@ -362,9 +442,9 @@ const thumbs={};
 function thumb(kind,k){const id=kind+k;if(thumbs[id])return thumbs[id];const cv=thumbs[id]=document.createElement('canvas');
   if(kind==='s'){const g=skin(k,40);shot(new THREE.Mesh(g,plain),cv)}
   else{const old=sdf,p=D[k],keepSt=st;sdf=(x,y,z)=>hypot(x,y,z+(p.m==='w'?0:3))-(p.m==='w'?.8:3);
-    const n=p.m==='u'?[0,1,0]:[0,0,1];if(p.m==='u')sdf=()=>1;
-    st={...st,c:'#ffc4d8',pat:0};const d={...mk(k),p:p.m==='u'?[p.x?.42:0,0,0]:p.m==='w'?[0,0,0]:[p.x?p.t==='Extras'?.5:.32:0,0,0],n,s:1};
-    const g=bake(d);st=keepSt;sdf=old;shot(new THREE.Mesh(g,flat),cv,p.back?.3:-.35)}
+    const n=p.m==='u'?[0,1,0]:[0,0,p.back?-1:1];if(p.m==='u')sdf=()=>1;
+    st={...st,c:'#ffc4d8',pat:0};const d={...mk(k),p:p.m==='u'?[p.x?.42:0,0,0]:p.m==='w'?[0,0,0]:[p.x?p.t==='Extras'||p.side?.5:.32:0,0,0],n,s:1};
+    const g=bake(d);st=keepSt;sdf=old;shot(new THREE.Mesh(g,flat),cv,p.back?PI+.3:-.35)}
   return cv}
 function portrait(){const u=[U.uS.value.clone(),U.uT.value,U.uL.value.clone(),U.uA.value,U.uV.value],y=root.rotation.y,x=root.rotation.x,ps=root.position.y,s=sel;
   U.uS.value.set(1,1,1);U.uT.value=0;U.uL.value.set(0,0);U.uA.value=[0,0];U.uV.value=[V(),V()];root.rotation.set(.05,-.25,0);root.position.y=-U.uB.value;pad.visible=false;pick(-1);
@@ -447,11 +527,12 @@ cv.addEventListener('keydown',e=>{const a={ArrowLeft:[-1,0],ArrowRight:[1,0],Arr
   if((e.key==='Delete'||e.key==='Backspace')&&sel>=0)drop()});
 
 /* ---------- Panel ---------- */
-const TABS=['Shape','Colour','Decorate','Squish','Shelf'],B=$('body');
+const TABS=['Shape','Colour','Decorate','Scene','Squish','Shelf'],B=$('body');
 $('tabs').innerHTML=TABS.map(t=>`<button role="tab" id="tab-${t}">${t}</button>`).join('');
 const swatches=(id,cur,list=COLS)=>`<div class="dots">${list.map(([n,c])=>`<button class="dot" data-${id}="${c}" style="background:${c}" aria-label="${n}" title="${n}" aria-pressed="${c===cur}"></button>`).join('')}<label class="mix">Mix<input type="color" id="mix-${id}" value="${esc(cur)}"></label></div>`;
 const cards=(kind,keys,on)=>`<div class="grid">${keys.map(k=>`<button class="card" data-${kind}="${k}" ${on?`aria-pressed="${k===on}"`:''}>${(kind==='s'?SHAPES:D)[k].n}</button>`).join('')}</div>`;
 function show(top){
+  const hol=today();if(cat==='Holiday'&&!hol)cat=CATS[0];hang();
   for(const t of TABS)$('tab-'+t).setAttribute('aria-selected',t===tab);
   const y=B.scrollTop,cx=$('cats')?.scrollLeft;let h='';
   if(tab==='Shape')h=cards('s',Object.keys(SHAPES),st.shape);
@@ -459,7 +540,8 @@ function show(top){
   if(tab==='Decorate'){const d=st.decs[sel];
     h=d?`<div id="edit"><b>${D[d.t].n}: drag it to move it</b><div class="row"><button class="chip" data-e="up">Bigger</button><button class="chip" data-e="dn">Smaller</button>${D[d.t].m==='w'?'':`<button class="chip" data-e="l">Tilt left</button><button class="chip" data-e="r">Tilt right</button><button class="chip" data-e="two">${d.two?'Just one':'Make a pair'}</button>`}<button class="chip" data-e="more">Add another</button><button class="chip" data-e="x">Take off</button></div><div class="dots">${DCOLS.map(c=>`<button class="dot" data-dc="${c}" style="background:${c}" aria-label="Colour ${COLS.find(x=>x[1]===c)?.[0]||(c==='#ffffff'?'White':'Ruby')}" aria-pressed="${c===d.c}"></button>`).join('')}</div></div>`
      :`<p style="margin-top:0">${st.decs.length?'Tap something to add it. Tap it on your squishy to move or change it.':'Your squishy is bare! Tap something to add it.'}</p>`;
-    h+=`<div class="scroll" id="cats">${CATS.map(c=>`<button class="chip" data-cat="${c}" aria-pressed="${c===cat}">${c}</button>`).join('')}</div>${cards('d',Object.keys(D).filter(k=>D[k].t===cat))}${st.decs.length?'<div class="row" style="margin-top:14px"><button class="chip" data-clear="1">Take everything off</button></div>':''}`}
+    h+=`<div class="scroll" id="cats">${(hol?['Holiday',...CATS]:CATS).map(c=>`<button class="chip" data-cat="${c}" aria-pressed="${c===cat}">${c==='Holiday'?HOL[hol]:c}</button>`).join('')}</div>${cards('d',Object.keys(D).filter(k=>D[k].t===cat&&(!D[k].h||D[k].h.split(' ').includes(hol))))}${st.decs.length?'<div class="row" style="margin-top:14px"><button class="chip" data-clear="1">Take everything off</button></div>':''}`}
+  if(tab==='Scene'){const now=scenery();h=`<div class="grid" style="grid-template-columns:repeat(auto-fill,minmax(104px,1fr))">${Object.keys(BG).filter(k=>!BG[k].h||k===hol).sort((a,b)=>!!BG[b].h-!!BG[a].h).map(k=>`<button class="card" data-bg="${k}" aria-pressed="${k===now}">${pic(k)}${BG[k].n}</button>`).join('')}</div>`}
   if(tab==='Squish')h=`<h2>Hold a button, then let go</h2><div class="moves">${Object.keys(MOVES).map(m=>`<button class="big" data-m="${m}">${m}</button>`).join('')}</div><h2>How it bounces back</h2><div class="row">${['Bouncy','Slow rise'].map(f=>`<button class="chip" data-feel="${f}" aria-pressed="${f===feel}">${f}</button>`).join('')}</div><p>Poke your squishy with a finger, or press and pull it. On a touch screen, two fingers work too.</p><p><b>Squishes so far: <span id="count">${count}</span></b></p>`;
   if(tab==='Shelf')h=`<div class="row"><button class="chip" data-save="1" aria-pressed="true">Put ${esc(st.name||'Squishy')} on the shelf</button><button class="chip" data-new="1">Start a new one</button></div><p id="note" role="status">${shelf.length?'Tap a squishy to play with it.':'Your shelf is empty. Squishies you save will wait here.'}</p><div class="grid">${shelf.map((s,i)=>`<div><button class="card" style="width:100%" data-open="${i}"><img alt="" src="${/^data:image\/png;base64,[\w+/=]+$/.test(s.img)?s.img:''}">${esc(s.st.name)}</button><button class="del" data-del="${i}" aria-label="Remove ${esc(s.st.name)}">Remove</button></div>`).join('')}</div>`;
   B.innerHTML=h;B.scrollTop=top?0:y;if(cx)$('cats')?.scrollTo(cx,0);
@@ -474,9 +556,10 @@ B.addEventListener('click',e=>{const b=e.target.closest('button');if(!b)return;c
   if(q.c){mark();st.c=q.c;refresh();show();pop()}
   if(q.c2){mark();st.c2=q.c2;refresh();show();pop()}
   if(q.pat){mark();st.pat=+q.pat;refresh();show();pop()}
+  if(q.bg){bg=q.bg;store('squishy-bg',bg);show();pop()}
   if(q.cat){cat=q.cat;show();const c=$('cats'),x=c.querySelector('[aria-pressed=true]');c.scrollLeft=x.offsetLeft-c.offsetLeft-60;b.isConnected||B.querySelector(`[data-cat="${cat}"]`)?.focus({preventScroll:true})}
-  if(q.d){mark();const n=mk(q.d),K=D[q.d],one=['Eyes','Noses','Mouths','Ears'].includes(K.t),i=one?(d&&D[d.t].t===K.t?sel:st.decs.findIndex(x=>D[x.t].t===K.t)):-1;
-    if(i>=0){const o=st.decs[i];if(K.t!=='Ears')Object.assign(n,{p:o.p,n:o.n,s:o.s,r:o.r,two:o.two,fit:1});st.decs[i]=n;sel=i}else{st.decs.push(n);sel=st.decs.length-1}flash=1;dress();keep();show();boing();yawT=Math.round(yaw/6.283)*6.283+(D[q.d].back?2.5:-.15);pitch=.06}
+  if(q.d){mark();const n=mk(q.d),K=D[q.d],one=['Eyes','Noses','Mouths','Ears'].includes(K.t),hat=k=>D[k].m==='u'&&!D[k].x&&!D[k].ox,i=hat(q.d)?(d&&hat(d.t)?sel:st.decs.findIndex(x=>hat(x.t))):one?(d&&D[d.t].t===K.t?sel:st.decs.findIndex(x=>D[x.t].t===K.t)):-1;
+    if(i>=0){const o=st.decs[i];if(one&&K.t!=='Ears')Object.assign(n,{p:o.p,n:o.n,s:o.s,r:o.r,two:o.two,fit:1});st.decs[i]=n;sel=i}else{st.decs.push(n);sel=st.decs.length-1}flash=1;dress();keep();show();boing();yawT=Math.round(yaw/6.283)*6.283+(D[q.d].back?2.5:-.15);pitch=.06}
   if(q.e&&d){if(q.e==='x')return drop();mark();if(q.e==='more'){const c=JSON.parse(JSON.stringify(d));if(D[c.t].m==='w')c.p[1]+=.25;else{const h=settle(V(c.p[0]+(c.two?0:.25),c.p[1]+.3,c.p[2]),6);c.p=h.toArray();c.n=grad(h).toArray()}st.decs.push(c);sel=st.decs.length-1;flash=1;dress();keep();show();return pop()}if(q.e==='up')d.s=min(2.8,d.s*1.15);if(q.e==='dn')d.s=max(.35,d.s/1.15);if(q.e==='l')d.r+=.2;if(q.e==='r')d.r-=.2;if(q.e==='two'){d.two=!d.two;if(d.two&&abs(d.p[0])<.12&&D[d.t].m!=='w'){const p=settle(V(.34,d.p[1],d.p[2]),5);d.p=p.toArray();d.n=grad(p).toArray()}show()}dress(sel);keep();pop()}
   if(q.dc&&d){mark();d.c=q.dc;dress(sel);keep();show();pop()}
   if(q.clear){mark();st.decs=[];sel=-1;dress();keep();show();pop()}
@@ -490,10 +573,11 @@ let mixing=false;
 B.addEventListener('input',e=>{const k=e.target.id.replace('mix-','');if(k!=='c'&&k!=='c2')return;if(!mixing){mark();mixing=true}st[k]=e.target.value;paint();keep()});
 B.addEventListener('change',e=>{if(e.target.id.startsWith('mix-')){mixing=false;refresh();show()}});
 $('tabs').addEventListener('click',e=>{const b=e.target.closest('button');if(!b)return;tab=b.textContent;if(tab!=='Decorate')pick(-1);show(true)});
-$('tabs').addEventListener('keydown',e=>{const k={ArrowLeft:-1,ArrowRight:1}[e.key];if(k){tab=TABS[(TABS.indexOf(tab)+k+5)%5];if(tab!=='Decorate')pick(-1);show(true);$('tab-'+tab).focus()}});
+$('tabs').addEventListener('keydown',e=>{const k={ArrowLeft:-1,ArrowRight:1}[e.key];if(k){tab=TABS[(TABS.indexOf(tab)+k+TABS.length)%TABS.length];if(tab!=='Decorate')pick(-1);show(true);$('tab-'+tab).focus()}});
 $('undo').onclick=()=>{if(!past.length)return;st=JSON.parse(past.pop());sel=-1;refresh();show();pop()};
 const any=a=>a[Math.floor(Math.random()*a.length)],of=(t)=>any(Object.keys(D).filter(k=>D[k].t===t));
 $('lucky').onclick=()=>{const c=any(COLS)[1];let c2;do c2=any(COLS)[1];while(c2===c);const shape=any(Object.keys(SHAPES)),x=[of('Eyes'),of('Mouths')];if(Math.random()<.5)x.push(of('Noses'));if(Math.random()<.6)x.push('cheeks');if(!['cat','bunny','bear'].includes(shape)&&Math.random()<.6)x.push(of('Ears'));if(Math.random()<.6)x.push(of('Hats'));if(Math.random()<.6)x.push(any(['bowtie','necktie','scarf','beads','collar']));
+  if(today()&&Math.random()<.7){const k=any(Object.keys(D).filter(k=>D[k].h?.split(' ').includes(today())));if(D[k].m==='u'&&!D[k].x)for(let i=x.length;i--;)if(D[x[i]].t==='Hats')x.splice(i,1);x.push(k)}
   const decs=x.map(t=>mk(t));if([c,c2].some(k=>['#3b2c40','#8a5237'].includes(k))){decs[0]=mk(any(['big','hearteye','stareye']));decs.forEach(d=>{if(D[d.t].t==='Mouths'&&d.c===INK)d.c='#ffffff'})}
   swap({name:any(['Pudding','Bubbles','Noodle','Pickle','Wobbles','Biscuit','Jellybean','Waffles','Dumpling','Peaches','Boba','Sprinkle']),shape,c,c2,pat:any([0,0,1,1,2,3,4,5,6]),decs});yawT=Math.round(yaw/6.283)*6.283-.2};
 const soundLabel=()=>{$('wave').setAttribute('d',snd?'M17 9q2.5 3 0 6':'M17 9.500l4 5m0-5l-4 5');$('sound').title=snd?'Sound on':'Sound off';$('sound').setAttribute('aria-pressed',snd)};soundLabel();
@@ -512,7 +596,7 @@ function tick(now){const dt=min(.05,(now-last)/1000||0);last=now;clock+=dt;for(l
   settleView();root.rotation.set(0,yaw,0);root.position.y=-U.uB.value-.02+jump;pad.rotation.x=scene.rotation.x=0;
   scene.rotation.x=pitch-.06;const k=(S.sx.x+S.sz.x)/2*(1-min(.5,jump*.25));shade.scale.set(k,1,k);shade.material.opacity=1-min(.6,jump*.4);
   flash*=exp(-dt*3);pickMat.emissiveIntensity=.03+.4*flash;draw();requestAnimationFrame(tick)}
-refresh();past=[];keep();$('msg').remove();const ro=new ResizeObserver(fit);ro.observe($('stage'));fit();show();requestAnimationFrame(tick);
+hang();document.addEventListener('visibilitychange',()=>{if(!document.hidden)show()});refresh();past=[];keep();$('msg').remove();const ro=new ResizeObserver(fit);ro.observe($('stage'));fit();show();requestAnimationFrame(tick);
 window.claude?.hot?.snapshot?.(()=>({st}));
 }
 const hot=window.claude?.hot;hot?.ready?hot.ready(start):start(hot?.data);

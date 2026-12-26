@@ -396,12 +396,18 @@ function hold(el,m){let t0=0,on=false;
   el.addEventListener('keydown',e=>{if(e.key===' '||e.key==='Enter'){e.preventDefault();dn()}});el.addEventListener('keyup',up);el.addEventListener('blur',up);el.addEventListener('contextmenu',e=>e.preventDefault())}
 
 /* sounds, made on the spot */
-let ac;const audio=()=>{if(!snd)return null;try{ac||=new(window.AudioContext||webkitAudioContext)();ac.resume().catch(()=>{});return ac}catch{return null}};
+let ac,out;
+const audio=()=>{if(!snd)return null;try{
+  if(!ac){try{if(navigator.audioSession)navigator.audioSession.type='playback'}catch{} // iPhone: play even with the silent switch on
+    ac=new(window.AudioContext||webkitAudioContext)();out=ac.createGain();out.gain.value=5;out.connect(ac.createDynamicsCompressor()).connect(ac.destination)}
+  if(ac.state!=='running')ac.resume().catch(()=>{});return ac}catch{return null}};
+// phones only allow sound once a touch ends, so wake it then (and again after a call or a locked screen)
+for(const x of['touchend','pointerup','click','keydown'])addEventListener(x,()=>{if(!ac||ac.state!=='running')audio()},true);
 function squelch(v=1,up){const a=audio();if(!a)return;const t=a.currentTime,l=.22,b=a.createBuffer(1,a.sampleRate*l,a.sampleRate),d=b.getChannelData(0);for(let i=0;i<d.length;i++)d[i]=(Math.random()*2-1)*(.6+.4*sin(i/90));
-  const n=a.createBufferSource(),f=a.createBiquadFilter(),g=a.createGain(),o=a.createOscillator(),og=a.createGain(),k=.85+Math.random()*.3;n.buffer=b;f.type='bandpass';f.Q.value=5;f.frequency.setValueAtTime((up?350:1100)*k,t);f.frequency.exponentialRampToValueAtTime((up?1300:260)*k,t+l);
-  g.gain.setValueAtTime(.0001,t);g.gain.linearRampToValueAtTime(.35*v,t+.03);g.gain.exponentialRampToValueAtTime(.001,t+l);o.frequency.setValueAtTime((up?140:300)*k,t);o.frequency.exponentialRampToValueAtTime((up?380:90)*k,t+.18);og.gain.setValueAtTime(.16*v,t);og.gain.exponentialRampToValueAtTime(.001,t+.2);
-  n.connect(f).connect(g).connect(a.destination);o.connect(og).connect(a.destination);n.start(t);o.start(t);o.stop(t+.25)}
-function pop(){const a=audio();if(!a)return;const t=a.currentTime,o=a.createOscillator(),g=a.createGain();o.frequency.setValueAtTime(420,t);o.frequency.exponentialRampToValueAtTime(980,t+.07);g.gain.setValueAtTime(.18,t);g.gain.exponentialRampToValueAtTime(.001,t+.12);o.connect(g).connect(a.destination);o.start(t);o.stop(t+.13)}
+  const n=a.createBufferSource(),f=a.createBiquadFilter(),g=a.createGain(),o=a.createOscillator(),og=a.createGain(),k=.85+Math.random()*.3;n.buffer=b;f.type='bandpass';f.Q.value=5;f.frequency.setValueAtTime((up?500:1700)*k,t);f.frequency.exponentialRampToValueAtTime((up?1900:480)*k,t+l);
+  g.gain.setValueAtTime(.0001,t);g.gain.linearRampToValueAtTime(.35*v,t+.03);g.gain.exponentialRampToValueAtTime(.001,t+l);o.frequency.setValueAtTime((up?260:620)*k,t);o.frequency.exponentialRampToValueAtTime((up?700:210)*k,t+.18);og.gain.setValueAtTime(.16*v,t);og.gain.exponentialRampToValueAtTime(.001,t+.2);
+  n.connect(f).connect(g).connect(out);o.connect(og).connect(out);n.start(t);o.start(t);o.stop(t+.25)}
+function pop(){const a=audio();if(!a)return;const t=a.currentTime,o=a.createOscillator(),g=a.createGain();o.frequency.setValueAtTime(420,t);o.frequency.exponentialRampToValueAtTime(980,t+.07);g.gain.setValueAtTime(.18,t);g.gain.exponentialRampToValueAtTime(.001,t+.12);o.connect(g).connect(out);o.start(t);o.stop(t+.13)}
 
 /* ---------- Touching the squishy ---------- */
 const cv=$('view'),ray=new THREE.Raycaster(),fingers=new Map();

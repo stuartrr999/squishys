@@ -91,6 +91,11 @@ p{margin:8px 0;max-width:60ch}
 .toy.new img{animation:plop .6s ease-out}@keyframes plop{0%{transform:translateY(-90px)}45%{transform:scale(1.25,.6)}70%{transform:scale(.93,1.1)}}
 .prop{width:62%;max-width:84px;display:block;margin-bottom:-1px}
 .del{position:absolute;z-index:2;top:-8px;right:0;min-height:44px;min-width:44px;border:3px solid #fff;border-radius:22px;background:var(--hot);color:#fff;font-weight:800;font-size:14px;padding:3px 8px 0}
+#snap{width:min(100vw,560px);max-width:none;height:100dvh;max-height:760px;margin:auto;border:0;border-radius:24px;padding:16px;background:var(--bg);color:var(--ink);overflow:hidden}
+#snap[open]{display:flex;flex-direction:column;gap:10px}#snap::backdrop{background:#2a0c1cb0}#snap h2{margin:0;font-size:22px}#snap p{margin:0}
+#snap-box{flex:1;min-height:0;display:grid;place-items:center}#snap-c{max-width:100%;max-height:100%;border-radius:16px;touch-action:none;cursor:crosshair}
+#snap-c[hidden]+*{display:none}.photo{display:flex;flex-wrap:wrap;gap:8px;margin-bottom:12px;padding:12px;border-radius:18px;background:var(--soft)}.photo b{width:100%}.photo .chip:not([aria-pressed=true]){background:var(--bg)}.photo small{width:100%;font-size:14px}
+@media(max-width:600px){#snap{height:100dvh;max-height:none;width:100vw;border-radius:0}}
 @media(prefers-reduced-motion:reduce){.toy.new img{animation:none}.toy img{transition:none}}
 @media(min-width:860px){#cats{flex-wrap:wrap}body{grid-template:minmax(0,1fr)/minmax(0,1fr) 420px}#squish{font-size:32px;padding:22px 44px 18px}#act{bottom:26px}#body{padding:18px 20px 28px}}
 @media(max-width:859px){#edit .row{flex-wrap:nowrap;overflow-x:auto;padding-bottom:4px}}
@@ -112,6 +117,9 @@ p{margin:8px 0;max-width:60ch}
 </main>
 <aside id="panel"><div id="tabs" role="tablist" aria-label="Squishy tools"></div><div id="body" role="tabpanel"></div></aside>
 
+<dialog id="snap" aria-labelledby="snap-t"><h2 id="snap-t"></h2><div id="snap-box"><canvas id="snap-c"></canvas></div><p id="snap-note" role="status"></p><div class="row" id="snap-b"></div></dialog>
+<input type="file" id="cam" accept="image/*" capture="environment" hidden><input type="file" id="pick" accept="image/*" hidden>
+<script src="photo.js"></script>
 <script src="https://cdn.jsdelivr.net/npm/three@0.159.0/build/three.min.js"></script>
 <script>
 {
@@ -342,8 +350,11 @@ const DCOLS=[...COLS.map(c=>c[1]),'#ffffff','#e3174e'];
 /* ---------- State ---------- */
 const mk=(t,o={})=>({t,s:D[t].s||1,r:0,c:D[t].c,two:D[t].x>0,...o});
 const starter=()=>({name:'Mochi',shape:'mochi',c:'#ff7eac',c2:'#fff4ea',pat:1,decs:['bunear','sparkle','kitty','cheeks','bowtie'].map(t=>mk(t))});
-const valid=s=>s&&SHAPES[s.shape]&&Array.isArray(s.decs)?{...starter(),...s,decs:s.decs.filter(d=>D[d.t])}:null;
-let st,past=[],sel=-1,tab='Shape',cat=today()?'Holiday':CATS[0],shelf=load('squishy-shelf',[]).filter(x=>valid(x.st)),snd=load('squishy-sound',true),feel=load('squishy-feel','Bouncy'),count=load('squishy-count',0);
+const isPhoto=k=>/^photo:/.test(k),plainShapes=()=>Object.keys(SHAPES).filter(k=>!isPhoto(k));
+const valid=s=>{if(!s||!Array.isArray(s.decs))return null;s={...starter(),...s,decs:s.decs.filter(d=>D[d.t])};if(!SHAPES[s.shape]){if(!isPhoto(s.shape))return null;s.shape='mochi'}if(s.pat===7&&!isPhoto(s.shape))s.pat=0;return s};
+// a photo squishy joins the list of shapes
+const addPhoto=r=>{const p=new THREE.Texture();p.colorSpace=THREE.SRGBColorSpace;p.anisotropy=4;const im=new Image(),ready=new Promise(ok=>{im.onload=()=>{p.image=im;p.needsUpdate=true;ok()};im.onerror=ok});im.src=r.img;SHAPES['photo:'+r.id]={n:'My photo',f:r.face,ex:clamp(r.deep*.7,.2,.5),d:Snap.shape(r),pic:p,box:r.box,c:r.c};return ready};
+let st,past=[],sel=-1,tab='Shape',cat=today()?'Holiday':CATS[0],shelf=[],snd=load('squishy-sound',true),feel=load('squishy-feel','Bouncy'),count=load('squishy-count',0);
 const snap=()=>JSON.stringify(st);
 const mark=()=>{past.push(snap());if(past.length>60)past.shift()};
 const keep=()=>{store('squishy-now',st);$('undo').disabled=!past.length};
@@ -370,7 +381,7 @@ Object.assign(sun.shadow.camera,{left:-2.9,right:2.9,top:3.4,bottom:-2.6,near:2,
 relight=k=>{const b=BG[k];sun.color.set(b.sun[0]);sun.intensity=b.sun[1];rim.color.set(b.rim[0]);rim.intensity=b.rim[1];rim.position.set(b.rim[2]*5,3.2,-4.5);glow.color.set(b.sun[0]);glow.groundColor.set(b.c);glow.intensity=.3;
   eye.load(`bg/${k}-light.webp`,m=>{if(hung!==k)return;const t=around(m,b);m.dispose();scene.environment=t.texture;lit?.dispose();lit=t})};
 
-const U={uS:{value:V(1,1,1)},uB:{value:-1},uH:{value:2},uT:{value:0},uL:{value:new THREE.Vector2()},uP:{value:[V(),V()]},uN:{value:[V(0,0,1),V(0,0,1)]},uA:{value:[0,0]},uV:{value:[V(),V()]},c1:{value:new THREE.Color()},c2:{value:new THREE.Color()},pat:{value:0}};
+const U={uS:{value:V(1,1,1)},uB:{value:-1},uH:{value:2},uT:{value:0},uL:{value:new THREE.Vector2()},uP:{value:[V(),V()]},uN:{value:[V(0,0,1),V(0,0,1)]},uA:{value:[0,0]},uV:{value:[V(),V()]},c1:{value:new THREE.Color()},c2:{value:new THREE.Color()},pat:{value:0},pic:{value:null},box:{value:new THREE.Vector4(0,0,1,1)}};
 // The same squash bends the body and everything stuck on it
 const bend=`uniform vec3 uS,uP[2],uN[2],uV[2];uniform float uB,uH,uT,uA[2];uniform vec2 uL;varying vec3 vP;attribute vec2 occ;varying vec2 vO;
 vec3 sq(vec3 p){vec3 q=p;for(int i=0;i<2;i++){vec3 d=p-uP[i];float r=dot(d,d);q+=uN[i]*uA[i]*(.32*r*exp(-r*2.2)-exp(-r*4.5))+uV[i]*exp(-r*1.8);}
@@ -386,13 +397,14 @@ const soft=m=>{m.onBeforeCompile=s=>{Object.assign(s.uniforms,U);
 reflectedLight.indirectDiffuse*=cr;reflectedLight.indirectSpecular*=vO.x;reflectedLight.directDiffuse*=mix(vec3(1.),cr,.55);
 reflectedLight.directDiffuse+=ink*ink*vec3(1.,.8,.78)*SOAK*(smoothstep(-.6,.1,lit)*(1.-smoothstep(.1,.75,lit))*.2*cr+vO.y*vO.y*(.16+.2*max(0.,-lit)));`.replace('SOAK',m.isSkin?'1.':'.35'));
   if(m.isSkin)s.fragmentShader=s.fragmentShader.replace('#include <common>',`#include <common>
-varying vec3 vP;uniform vec3 c1,c2;uniform float pat;
+varying vec3 vP;uniform vec3 c1,c2;uniform float pat;uniform sampler2D pic;uniform vec4 box;
 vec3 h3(vec3 p){p=fract(p*vec3(.1031,.103,.0973));p+=dot(p,p.yxz+33.33);return fract((p.xxy+p.yxx)*p.zyx);}
 float dots(vec3 p,float r){vec3 c=floor(p);float m=9.;for(int x=-1;x<2;x++)for(int y=-1;y<2;y++)for(int z=-1;z<2;z++){vec3 g=c+vec3(x,y,z);m=min(m,length(p-g-.5-(h3(g+50.)-.5)*.5));}return 1.-smoothstep(r-.03,r+.03,m);}
 float hs(vec3 p){p=fract(p*.3183099+.1);p*=17.;return fract(p.x*p.y*p.z*(p.x+p.y+p.z));}
 float grain(vec3 x){vec3 i=floor(x),f=fract(x);f=f*f*(3.-2.*f);return mix(mix(mix(hs(i),hs(i+vec3(1,0,0)),f.x),mix(hs(i+vec3(0,1,0)),hs(i+vec3(1,1,0)),f.x),f.y),mix(mix(hs(i+vec3(0,0,1)),hs(i+vec3(1,0,1)),f.x),mix(hs(i+vec3(0,1,1)),hs(i+vec3(1,1,1)),f.x),f.y),f.z);}
 vec3 skinCol(){vec3 p=vP;
 if(pat<.5)return c1;
+if(pat>6.5)return texture2D(pic,(p.xy-box.xy)*box.zw).rgb;
 if(pat<1.5)return mix(c2,c1,smoothstep(-.95,.55,p.y));
 if(pat<2.5){float a=atan(p.x,p.z);return mix(c1,c2,smoothstep(-.015,.015,p.y-.22-.11*sin(a*6.)-.06*sin(a*11.+1.)));}
 if(pat<3.5)return mix(c1,c2,dots(p*2.3,.34));
@@ -449,6 +461,10 @@ function rehome(d,oldF){const k=D[d.t],[fy,fs]=face(),n=V(...d.n),p=V(...d.p);le
   d.p=h.p.toArray();d.n=h.n.toArray()}
 const UP=V(0,1,0);
 function bake(d){
+  if(d.two&&isPhoto(st.shape)&&D[d.t].m!=='w'){
+    const q=V(-d.p[0],d.p[1],d.p[2]),m=V(-d.n[0],d.n[1],d.n[2]),h=D[d.t].m==='u'&&m.y>.2?trace(V(q.x,3,q.z),V(0,-1,0)):trace(q.addScaledVector(m,1.5),m.clone().negate());
+    const a=bake({...d,two:false}),b=bake({...d,two:false,p:h.p.toArray(),n:h.n.toArray(),r:-d.r,mir:1}),g=new THREE.BufferGeometry(),o=a.attributes.position.count;
+    for(const k of['position','normal','color','occ'])g.setAttribute(k,new THREE.Float32BufferAttribute([...a.attributes[k].array,...b.attributes[k].array],a.attributes[k].itemSize));g.setIndex([...a.index.array,...Array.from(b.index.array,i=>i+o)]);a.dispose();b.dispose();return g}
   const k=D[d.t],p=V(...d.p),n=V(...d.n),X=V(),Y=V(),Z=V(),col=new THREE.Color();let list,put=null;
   const frame=(n,r)=>{Z.copy(n);X.crossVectors(abs(n.y)>.96?V(0,0,-Math.sign(n.y)):UP,Z).normalize();Y.crossVectors(Z,X);if(r){X.applyAxisAngle(Z,r);Y.applyAxisAngle(Z,r)}};
   const hug=(g,s,o=p)=>{const P=g.attributes.position,N=g.attributes.normal,q=V(),m=V();for(let i=0;i<P.count;i++){const z=P.getZ(i)*s;q.copy(o).addScaledVector(X,P.getX(i)*s).addScaledVector(Y,P.getY(i)*s);settle(q,3);const G=grad(q);q.addScaledVector(G,z);m.set(0,0,0).addScaledVector(X,N.getX(i)).addScaledVector(Y,N.getY(i)).addScaledVector(G,N.getZ(i)).normalize();P.setXYZ(i,q.x,q.y,q.z);N.setXYZ(i,m.x,m.y,m.z)}return g};
@@ -460,6 +476,7 @@ function bake(d){
     list=k.w(L,on,d.s);
   }else{
     list=k.g();
+    if(d.mir)for(const[g]of list){const P=g.attributes.position,N=g.attributes.normal;for(let i=0;i<P.count;i++){P.setX(i,-P.getX(i));N.setX(i,-N.getX(i))}const x=g.index?g.index.array:Uint32Array.from({length:P.count},(_,i)=>i);for(let i=0;i<x.length;i+=3){const t=x[i+1];x[i+1]=x[i+2];x[i+2]=t}g.setIndex(new THREE.BufferAttribute(x,1))}
     if(k.m==='s'){frame(n,d.r);list.forEach(([g])=>hug(g,d.s))}
     else{
       if(k.m==='u'){Y.copy(UP).multiplyScalar(1-k.a+.001).addScaledVector(n,k.a).normalize();Z.set(0,0,1).addScaledVector(Y,-Y.z);if(Z.length()<.05)Z.set(0,1,0);Z.normalize();X.crossVectors(Y,Z);X.applyAxisAngle(Z,d.r);Y.applyAxisAngle(Z,d.r)}
@@ -480,7 +497,7 @@ function bake(d){
 }
 const skins={};let shown='';
 function setShape(){if(shown===st.shape)return;const s=st.shape;skins[s]||=skin(s,72);body.geometry=skins[s];sdf=SHAPES[s].d;U.uB.value=skins[s].lo;U.uH.value=skins[s].hi-skins[s].lo;shown=s}
-function paint(){U.c1.value.set(st.c);U.c2.value.set(st.c2);U.pat.value=st.pat}
+function paint(){U.c1.value.set(st.c);U.c2.value.set(st.c2);U.pat.value=st.pat;const h=SHAPES[st.shape];U.pic.value=h.pic||null;if(h.box)U.box.value.fromArray(h.box)}
 function dress(i){ // rebuild one decoration, or all
   if(i===undefined){meshes.forEach(m=>{root.remove(m);m.geometry.dispose()});meshes=st.decs.map((d,j)=>{if(!d.p)home(d);const m=new THREE.Mesh(bake(d),j===sel?pickMat:decMat);m.frustumCulled=false;shadows(m);root.add(m);return m})}
   else{meshes[i].geometry.dispose();meshes[i].geometry=bake(st.decs[i])}
@@ -495,7 +512,7 @@ function photo(sceneX,camX,cv,q=184){const r=R.getPixelRatio(),s=R.getSize(new T
 function shot(obj,cv,yaw=-.35){const g=new THREE.Group();g.add(obj);obj.geometry.computeBoundingSphere();const b=obj.geometry.boundingSphere;obj.position.copy(b.center).negate();g.rotation.set(.12,yaw,0);T.add(g);tc.position.z=b.radius/sin(.2);photo(T,tc,cv);T.remove(g)}
 const thumbs={};
 function thumb(kind,k){const id=kind+k;if(thumbs[id])return thumbs[id];const cv=thumbs[id]=document.createElement('canvas');
-  if(kind==='s'){const g=skin(k,40);shot(new THREE.Mesh(g,plain),cv)}
+  if(kind==='s'){const g=skin(k,40),h=SHAPES[k];let m=plain;if(h.pic){const P=g.attributes.position,uv=[];for(let i=0;i<P.count;i++)uv.push((P.getX(i)-h.box[0])*h.box[2],(P.getY(i)-h.box[1])*h.box[3]);g.setAttribute('uv',new THREE.Float32BufferAttribute(uv,2));m=new THREE.MeshPhysicalMaterial({map:h.pic,roughness:.6})}shot(new THREE.Mesh(g,m),cv)}
   else{const old=sdf,p=D[k],keepSt=st;sdf=(x,y,z)=>hypot(x,y,z+(p.m==='w'?0:3))-(p.m==='w'?.8:3);
     const n=p.m==='u'?[0,1,0]:[0,0,p.back?-1:1];if(p.m==='u')sdf=()=>1;
     st={...st,c:'#ffc4d8',pat:0};const d={...mk(k),p:p.m==='u'?[p.x?.42:0,0,0]:p.m==='w'?[0,0,0]:[p.x?p.t==='Extras'||p.side?.5:.32:0,0,0],n,s:1};
@@ -600,8 +617,8 @@ function show(top){
   const hol=today();if(cat==='Holiday'&&!hol)cat=CATS[0];hang();
   for(const t of TABS)$('tab-'+t).setAttribute('aria-selected',t===tab);
   const y=B.scrollTop,cx=$('cats')?.scrollLeft;let h='';
-  if(tab==='Shape')h=cards('s',Object.keys(SHAPES),st.shape);
-  if(tab==='Colour')h=`<h2>Main colour</h2>${swatches('c',st.c)}<h2>Pattern</h2><div class="row">${PATS.map((p,i)=>`<button class="chip" data-pat="${i}" aria-pressed="${i===st.pat}">${p}</button>`).join('')}</div>${[0,6].includes(st.pat)?'':`<h2>${['','Bottom','Icing','Spot','Stripe','Sparkle'][st.pat]} colour</h2>${swatches('c2',st.c2)}`}`;
+  if(tab==='Shape'){const mine=Object.keys(SHAPES).filter(isPhoto).reverse();h=`<div class="photo"><b>Turn something real into a squishy</b>${matchMedia('(pointer:coarse)').matches?'<button class="chip" data-snap="cam" aria-pressed="true">Take a photo</button>':''}<button class="chip" data-snap="pick">Choose a picture</button>${isPhoto(st.shape)?'<button class="chip" data-forget="1">Delete this photo</button>':''}<small>Photos stay on this device.</small></div>${cards('s',[...mine,...plainShapes()],st.shape)}`}
+  if(tab==='Colour')h=`<h2>Main colour</h2>${swatches('c',st.c)}<h2>Pattern</h2><div class="row">${(isPhoto(st.shape)?[...PATS,'My photo']:PATS).map((p,i)=>`<button class="chip" data-pat="${i}" aria-pressed="${i===st.pat}">${p}</button>`).join('')}</div>${[0,6,7].includes(st.pat)?'':`<h2>${['','Bottom','Icing','Spot','Stripe','Sparkle'][st.pat]} colour</h2>${swatches('c2',st.c2)}`}`;
   if(tab==='Decorate'){const d=st.decs[sel];
     h=d?`<div id="edit"><b>${D[d.t].n}: drag it to move it</b><div class="row"><button class="chip" data-e="up">Bigger</button><button class="chip" data-e="dn">Smaller</button>${D[d.t].m==='w'?'':`<button class="chip" data-e="l">Tilt left</button><button class="chip" data-e="r">Tilt right</button><button class="chip" data-e="two">${d.two?'Just one':'Make a pair'}</button>`}<button class="chip" data-e="more">Add another</button><button class="chip" data-e="x">Take off</button></div><div class="dots">${DCOLS.map(c=>`<button class="dot" data-dc="${c}" style="background:${c}" aria-label="Colour ${COLS.find(x=>x[1]===c)?.[0]||(c==='#ffffff'?'White':'Ruby')}" aria-pressed="${c===d.c}"></button>`).join('')}</div></div>`
      :`<p style="margin-top:0">${st.decs.length?'Tap something to add it. Tap it on your squishy to move or change it.':'Your squishy is bare! Tap something to add it.'}</p>`;
@@ -618,8 +635,8 @@ const boing=()=>{S.sy.v-=calm?0:4;S.sx.v+=calm?0:2;S.sz.v+=calm?0:2;pop()};
 const drop=()=>{mark();st.decs.splice(sel,1);sel=-1;dress();keep();show();pop()};
 const swap=s=>{mark();st=s;sel=-1;refresh();show();boing()};
 B.addEventListener('click',e=>{const b=e.target.closest('button');if(!b)return;const q=b.dataset,d=st.decs[sel];
-  if(q.s&&q.s!==st.shape){mark();const f=face();st.shape=q.s;setShape();st.decs.forEach(x=>rehome(x,f));refresh();show();boing()}
-  if(q.c){mark();st.c=q.c;refresh();show();pop()}
+  if(q.s&&q.s!==st.shape){mark();const f=face();st.shape=q.s;if(isPhoto(q.s)){st.pat=7;st.c=SHAPES[q.s].c}else if(st.pat===7)st.pat=0;setShape();st.decs.forEach(x=>rehome(x,f));refresh();show();boing()}
+  if(q.c){mark();st.c=q.c;if(st.pat===7)st.pat=0;refresh();show();pop()}
   if(q.c2){mark();st.c2=q.c2;refresh();show();pop()}
   if(q.pat){mark();st.pat=+q.pat;refresh();show();pop()}
   if(q.bg){bg=q.bg;store('squishy-bg',bg);show();pop()}
@@ -631,19 +648,48 @@ B.addEventListener('click',e=>{const b=e.target.closest('button');if(!b)return;c
   if(q.clear){mark();st.decs=[];sel=-1;dress();keep();show();pop()}
   if(q.feel){feel=q.feel;store('squishy-feel',feel);show()}
   if(q.save){shelf.unshift({st:JSON.parse(snap()),...portrait()});fresh=true;tidy=false;const ok=store('squishy-shelf',shelf);if(!ok){shelf.shift();fresh=false}show();$('note').textContent=ok?`${st.name||'Your squishy'} is on the shelf.`:'The shelf is full, or this browser is not letting it save.';boing()}
+  if(q.snap)$(q.snap).click();
+  if(q.forget){const id=st.shape.slice(6),on=shelf.filter(x=>x.st.shape===st.shape).length;if(!b.dataset.sure){b.dataset.sure=1;b.textContent=on?`Sure? ${on} on the shelf will go too`:'Sure?';return}
+    const key=st.shape;Snap.forget(id).catch(()=>{});shelf=shelf.filter(x=>x.st.shape!==key);store('squishy-shelf',shelf);delete SHAPES[key];delete skins[key];delete thumbs['s'+key];past=past.filter(x=>!x.includes(key));st={...valid({...st,shape:'mochi',pat:0}),decs:[]};shown='';sel=-1;refresh();show();pop()}
   if(q.tidy){tidy=!tidy;show()}
   if(q.new)swap({...starter(),name:'Squishy',pat:0,decs:[]}),tab='Shape',show(true);
   if(q.open)swap(valid(JSON.parse(JSON.stringify(shelf[q.open].st))));
   if(q.del){if(b.dataset.sure){shelf.splice(+q.del,1);store('squishy-shelf',shelf);show()}else{b.dataset.sure=1;b.textContent='Sure?'}}
 });
+{ // photo to squishy
+  const box=$('snap'),cvs=$('snap-c'),x=cvs.getContext('2d');let ph,ring,add,rub,cut,mode,pts=null,view,whole=false;
+  const say=(t,n,b)=>{$('snap-t').textContent=t;$('snap-note').textContent=n;$('snap-b').innerHTML=b.map(([k,l,on])=>`<button class="chip" data-k="${k}" ${on!==undefined?`aria-pressed="${on}"`:''}>${l}</button>`).join('')};
+  const again=()=>{mode='ring';cut=null;whole=false;for(const c of[ring,add,rub])c.getContext('2d').clearRect(0,0,c.width,c.height);say('Draw a ring round it','Use your finger. It doesn’t have to be neat, but keep all of it inside.',[['no','Cancel']]);draw2()};
+  const ready=()=>say('Is that right?',mode==='add'?'Colour over any bits that are missing.':'Colour over any bits that shouldn’t be there.',[['go','Make my squishy!',true],['add','Add a bit',mode==='add'],['rub','Rub out',mode==='rub'],['whole','Keep it all',whole],['again','Draw again'],['no','Cancel']]);
+  const draw2=()=>{x.clearRect(0,0,cvs.width,cvs.height);x.drawImage(ph,0,0);if(cut){x.fillStyle='rgba(255,225,238,.8)';x.fillRect(0,0,cvs.width,cvs.height);x.save();x.shadowColor='#d61f69';x.shadowBlur=cvs.width*.014;x.drawImage(view,0,0);x.drawImage(view,0,0);x.restore()}
+    if(pts?.length>1){x.beginPath();pts.forEach(([a,b],i)=>i?x.lineTo(a,b):x.moveTo(a,b));x.lineCap=x.lineJoin='round';if(mode==='ring'){for(const[c,w]of[['#fff',.022],['#d61f69',.012]]){x.strokeStyle=c;x.lineWidth=cvs.width*w;x.stroke()}}else{x.strokeStyle=mode==='add'?'rgba(60,180,90,.55)':'rgba(214,31,105,.55)';x.lineWidth=cvs.width*.055;x.stroke()}}};
+  const work=()=>{const f=Snap.find(ph,ring,add,rub,whole);if(!f){again();$('snap-note').textContent='That ring was a bit small. Try a bigger one.';return}cut=f;view=Snap.mask(f,ph.width,ph.height);const v=view.getContext('2d');v.globalCompositeOperation='source-in';v.drawImage(ph,0,0);if(mode==='ring')mode='rub';ready();draw2()};
+  const open=async f=>{if(!f)return;const im=new Image(),u=URL.createObjectURL(f);im.src=u;try{await im.decode()}catch{URL.revokeObjectURL(u);const n=B.querySelector('.photo small');if(n)n.textContent='That picture wouldn’t open. Try a different one.';return}
+    const k=Math.min(1,900/Math.max(im.naturalWidth,im.naturalHeight));ph=Snap.canvas(im.naturalWidth*k,im.naturalHeight*k);ph.getContext('2d').drawImage(im,0,0,ph.width,ph.height);URL.revokeObjectURL(u);
+    [ring,add,rub]=[0,0,0].map(()=>Snap.canvas(ph.width,ph.height));cvs.width=ph.width;cvs.height=ph.height;again();box.showModal();
+    const c=Snap.clear(ph);if(c){cut=c;mode='done';view=ph;say('Ready to squish!','This picture is already cut out.',[['go','Make my squishy!',true],['no','Cancel']]);draw2()}};
+  for(const i of['cam','pick'])$(i).onchange=e=>{open(e.target.files[0]);e.target.value=''};
+  const spot=e=>{const q=cvs.getBoundingClientRect();return[(e.clientX-q.left)/q.width*cvs.width,(e.clientY-q.top)/q.height*cvs.height]};
+  cvs.onpointerdown=e=>{if(mode==='done'||pts)return;try{cvs.setPointerCapture(e.pointerId)}catch{}if(mode==='ring'&&cut)again();pts=[spot(e)]};
+  cvs.onpointermove=e=>{if(pts){pts.push(spot(e));draw2()}};
+  cvs.onpointerup=cvs.onpointercancel=()=>{if(!pts)return;const l=pts;pts=null;const paint=(c,w,fill)=>{const y=c.getContext('2d');y.beginPath();l.forEach(([a,b],i)=>i?y.lineTo(a,b):y.moveTo(a,b));if(l.length===1)y.lineTo(l[0][0]+.1,l[0][1]);if(fill){y.closePath();y.fill()}else{y.lineCap=y.lineJoin='round';y.lineWidth=w;y.stroke()}};
+    if(mode==='ring'){if(l.length<8)return draw2();paint(ring,0,true)}
+    else{const w=ph.width*.055,[on,off]=mode==='add'?[add,rub]:[rub,add];paint(on,w);const y=off.getContext('2d');y.globalCompositeOperation='destination-out';paint(off,w);y.globalCompositeOperation='source-over';if(mode==='add')paint(ring,w*1.5)}
+    $('snap-note').textContent='Snipping it out…';draw2();setTimeout(work,30)};
+  $('snap-b').onclick=async e=>{const k=e.target.closest('button')?.dataset.k;if(!k)return;if(k==='no')return box.close();if(k==='again')return again();if(k==='whole'){whole=!whole;return work()}if(k==='add'||k==='rub'){mode=k;return ready()}
+    const m=Snap.make(ph,cut);if(!m){$('snap-note').textContent='There isn’t enough of it to squish. Try drawing again.';return}
+    m.id=Date.now().toString(36);let kept=true;try{await Snap.keep(m)}catch{kept=false}await addPhoto(m);box.close();
+    swap({...starter(),name:any(['Snappy','Squidge','Snapshot','Smoosh','Plumpy']),shape:'photo:'+m.id,c:m.c,c2:'#fff4ea',pat:7,decs:[]});yawT=Math.round(yaw/6.283)*6.283-.2;if(!kept){const n=B.querySelector('.photo small');if(n)n.textContent='This browser won’t let me keep the photo, so it will go when you close the game.'}};
+  box.addEventListener('close',()=>{ph=ring=add=rub=cut=view=pts=null;cvs.width=cvs.height=1});
+}
 let mixing=false;
-B.addEventListener('input',e=>{const k=e.target.id.replace('mix-','');if(k!=='c'&&k!=='c2')return;if(!mixing){mark();mixing=true}st[k]=e.target.value;paint();keep()});
+B.addEventListener('input',e=>{const k=e.target.id.replace('mix-','');if(k!=='c'&&k!=='c2')return;if(!mixing){mark();mixing=true}st[k]=e.target.value;if(k==='c'&&st.pat===7)st.pat=0;paint();keep()});
 B.addEventListener('change',e=>{if(e.target.id.startsWith('mix-')){mixing=false;refresh();show()}});
 $('tabs').addEventListener('click',e=>{const b=e.target.closest('button');if(!b)return;tab=b.textContent;tidy=false;if(tab!=='Decorate')pick(-1);show(true)});
 $('tabs').addEventListener('keydown',e=>{const k={ArrowLeft:-1,ArrowRight:1}[e.key];if(k){tab=TABS[(TABS.indexOf(tab)+k+TABS.length)%TABS.length];if(tab!=='Decorate')pick(-1);show(true);$('tab-'+tab).focus()}});
-$('undo').onclick=()=>{if(!past.length)return;st=JSON.parse(past.pop());sel=-1;refresh();show();pop()};
+$('undo').onclick=()=>{if(!past.length)return;st=valid(JSON.parse(past.pop()))||starter();sel=-1;refresh();show();pop()};
 const any=a=>a[Math.floor(Math.random()*a.length)],of=(t)=>any(Object.keys(D).filter(k=>D[k].t===t));
-$('lucky').onclick=()=>{const c=any(COLS)[1];let c2;do c2=any(COLS)[1];while(c2===c);const shape=any(Object.keys(SHAPES)),x=[of('Eyes'),of('Mouths')];if(Math.random()<.5)x.push(of('Noses'));if(Math.random()<.6)x.push('cheeks');if(!['cat','bunny','bear'].includes(shape)&&Math.random()<.6)x.push(of('Ears'));if(Math.random()<.6)x.push(of('Hats'));if(Math.random()<.6)x.push(any(['bowtie','necktie','scarf','beads','collar']));
+$('lucky').onclick=()=>{const c=any(COLS)[1];let c2;do c2=any(COLS)[1];while(c2===c);const shape=any(plainShapes()),x=[of('Eyes'),of('Mouths')];if(Math.random()<.5)x.push(of('Noses'));if(Math.random()<.6)x.push('cheeks');if(!['cat','bunny','bear'].includes(shape)&&Math.random()<.6)x.push(of('Ears'));if(Math.random()<.6)x.push(of('Hats'));if(Math.random()<.6)x.push(any(['bowtie','necktie','scarf','beads','collar']));
   if(today()&&Math.random()<.7){const k=any(Object.keys(D).filter(k=>D[k].h?.split(' ').includes(today())));if(D[k].m==='u'&&!D[k].x)for(let i=x.length;i--;)if(D[x[i]].t==='Hats')x.splice(i,1);x.push(k)}
   const decs=x.map(t=>mk(t));if([c,c2].some(k=>['#3b2c40','#8a5237'].includes(k))){decs[0]=mk(any(['big','hearteye','stareye']));decs.forEach(d=>{if(D[d.t].t==='Mouths'&&d.c===INK)d.c='#ffffff'})}
   swap({name:any(['Pudding','Bubbles','Noodle','Pickle','Wobbles','Biscuit','Jellybean','Waffles','Dumpling','Peaches','Boba','Sprinkle']),shape,c,c2,pat:any([0,0,1,1,2,3,4,5,6]),decs});yawT=Math.round(yaw/6.283)*6.283-.2};
@@ -668,7 +714,8 @@ function tick(now){const dt=min(.05,(now-last)/1000||0);last=now;clock+=dt;
 hang();document.addEventListener('visibilitychange',()=>{if(!document.hidden)show()});refresh();past=[];keep();$('msg').remove();let wide=0;const ro=new ResizeObserver(()=>{fit();if(wide!==across()){wide=across();if(tab==='Shelf')show()}});ro.observe($('stage'));fit();show();requestAnimationFrame(tick);
 window.claude?.hot?.snapshot?.(()=>({st}));
 }
-const hot=window.claude?.hot;hot?.ready?hot.ready(start):start(hot?.data);
+const boot=async d=>{if(window.THREE)try{for(const r of await Promise.race([Snap.all(),new Promise((_,no)=>setTimeout(no,4000))]))await addPhoto(r)}catch{}shelf=load('squishy-shelf',[]).filter(x=>valid(x.st));start(d)};
+const hot=window.claude?.hot;hot?.ready?hot.ready(boot):boot(hot?.data);
 }
 </script>
 </body>

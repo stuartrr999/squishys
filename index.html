@@ -71,7 +71,22 @@ h2{font-size:17px;font-weight:800;margin:16px 0 8px}h2:first-child{margin-top:0}
 .big:active,.big.on{transform:translateY(4px) scale(1.03,.9);box-shadow:0 1px 0 var(--hotd)}
 .moves{display:grid;grid-template-columns:repeat(auto-fit,minmax(108px,1fr));gap:12px}
 p{margin:8px 0;max-width:60ch}
-.del{display:block;width:100%;min-height:44px;border:0;background:none;font-weight:700;font-size:14px;text-decoration:underline}
+#body.wall{background:repeating-linear-gradient(90deg,light-dark(#bfe8ea,#27396f) 0 26px,light-dark(#aedfe2,#2d417c) 26px 52px)}
+.wall .chip:not([aria-pressed=true]){background:var(--bg)}
+.wall #note{display:inline-block;margin:10px 0 0;padding:5px 12px 2px;border-radius:14px;background:var(--bg);font-weight:700}
+.board{position:relative;display:grid;align-items:end;margin:18px 0 46px;padding:0 10px;min-height:118px}
+.board::before{content:"";position:absolute;inset:auto 0 -9px;height:18px;border-radius:5px 5px 0 0;background:#dca36a}
+.board::after{content:"";position:absolute;inset:auto 0 -25px;height:17px;border-radius:0 0 6px 6px;background:#b87a42;box-shadow:0 9px 0 -2px #0002}
+.spot{position:relative;z-index:1;display:grid;justify-items:center;align-items:end}
+.toy{display:grid;justify-items:center;width:100%;border:0;background:none;padding:0;font-weight:700;font-size:14px;line-height:1.1;margin-bottom:-27px}
+.toy::before{content:"";grid-area:1/1;align-self:end;width:72%;height:12px;border-radius:50%;background:#5a2f1055}
+.toy img{grid-area:1/1;position:relative;display:block;height:auto;transform-origin:50% 100%;transition:transform .15s}
+.toy:hover img{transform:scale(1.05,.94)}.toy:active img{transform:scale(1.15,.75)}
+.toy span{margin-top:3px;max-width:96%;padding:5px 8px 2px;border-radius:5px;background:#fff8e6;color:#3a1530;overflow:hidden;text-overflow:ellipsis;white-space:nowrap;box-shadow:0 2px 0 #0003}
+.toy.new img{animation:plop .6s ease-out}@keyframes plop{0%{transform:translateY(-90px)}45%{transform:scale(1.25,.6)}70%{transform:scale(.93,1.1)}}
+.prop{width:62%;max-width:84px;display:block;margin-bottom:-1px}
+.del{position:absolute;z-index:2;top:-8px;right:0;min-height:44px;min-width:44px;border:3px solid #fff;border-radius:22px;background:var(--hot);color:#fff;font-weight:800;font-size:14px;padding:3px 8px 0}
+@media(prefers-reduced-motion:reduce){.toy.new img{animation:none}.toy img{transition:none}}
 @media(min-width:860px){#cats{flex-wrap:wrap}body{grid-template:minmax(0,1fr)/minmax(0,1fr) 420px}#squish{font-size:32px;padding:22px 44px 18px}#act{bottom:26px}#body{padding:18px 20px 28px}}
 @media(max-width:859px){#edit .row{flex-wrap:nowrap;overflow-x:auto;padding-bottom:4px}}
 @media(max-width:480px){#top .pill{padding-inline:11px;font-size:14px}}
@@ -436,7 +451,7 @@ const pick=i=>{if(i!==sel)flash=1;sel=i;meshes.forEach((m,j)=>m.material=j===i?p
 /* pictures for the buttons */
 const flat=new THREE.MeshStandardMaterial({vertexColors:true,roughness:.35,side:2}),plain=new THREE.MeshPhysicalMaterial({color:'#ff7eac',roughness:.5,clearcoat:.35});
 const T=new THREE.Scene(),tc=new THREE.PerspectiveCamera(24,1,.1,50);T.environment=scene.environment;T.add(sun.clone(),new THREE.HemisphereLight('#fff','#ffc6d8',.55));
-function photo(sceneX,camX,cv){const r=R.getPixelRatio(),s=R.getSize(new THREE.Vector2());R.setPixelRatio(1);R.setSize(184,184,false);R.render(sceneX,camX);cv.width=cv.height=184;cv.getContext('2d').drawImage(R.domElement,0,0);R.setPixelRatio(r);R.setSize(s.x,s.y,false);draw()}
+function photo(sceneX,camX,cv,q=184){const r=R.getPixelRatio(),s=R.getSize(new THREE.Vector2());R.setPixelRatio(1);R.setSize(q,q,false);R.render(sceneX,camX);cv.width=cv.height=q;cv.getContext('2d').drawImage(R.domElement,0,0);R.setPixelRatio(r);R.setSize(s.x,s.y,false);draw()}
 function shot(obj,cv,yaw=-.35){const g=new THREE.Group();g.add(obj);obj.geometry.computeBoundingSphere();const b=obj.geometry.boundingSphere;obj.position.copy(b.center).negate();g.rotation.set(.12,yaw,0);T.add(g);tc.position.z=b.radius/sin(.2);photo(T,tc,cv);T.remove(g)}
 const thumbs={};
 function thumb(kind,k){const id=kind+k;if(thumbs[id])return thumbs[id];const cv=thumbs[id]=document.createElement('canvas');
@@ -448,9 +463,19 @@ function thumb(kind,k){const id=kind+k;if(thumbs[id])return thumbs[id];const cv=
   return cv}
 function portrait(){const u=[U.uS.value.clone(),U.uT.value,U.uL.value.clone(),U.uA.value,U.uV.value],y=root.rotation.y,x=root.rotation.x,ps=root.position.y,s=sel;
   U.uS.value.set(1,1,1);U.uT.value=0;U.uL.value.set(0,0);U.uA.value=[0,0];U.uV.value=[V(),V()];root.rotation.set(.05,-.25,0);root.position.y=-U.uB.value;pad.visible=false;pick(-1);
-  const c=new THREE.PerspectiveCamera(26,1,.1,50);c.position.set(0,1.35,7.4);c.lookAt(0,1.2,0);const cv=document.createElement('canvas');
-  photo(scene,c,cv);U.uS.value.copy(u[0]);U.uT.value=u[1];U.uL.value.copy(u[2]);U.uA.value=u[3];U.uV.value=u[4];root.rotation.set(x,y,0);root.position.y=ps;pad.visible=true;pick(s);
-  return cv.toDataURL('image/png')}
+  const c=new THREE.PerspectiveCamera(26,1,.1,50);c.position.set(0,1.75,10);c.lookAt(0,1.6,0);const cv=document.createElement('canvas');
+  photo(scene,c,cv,320);U.uS.value.copy(u[0]);U.uT.value=u[1];U.uL.value.copy(u[2]);U.uA.value=u[3];U.uV.value=u[4];root.rotation.set(x,y,0);root.position.y=ps;pad.visible=true;pick(s);
+  const d=cv.getContext('2d').getImageData(0,0,320,320).data;let l=320,t=320,ri=0,bo=0;for(let j=0;j<320;j++)for(let i=0;i<320;i++)if(d[(j*320+i)*4+3]>40){l=min(l,i);ri=max(ri,i);t=min(t,j);bo=max(bo,j)}
+  const o=document.createElement('canvas');o.width=max(1,ri-l+1);o.height=max(1,bo-t+1);o.getContext('2d').drawImage(cv,-l,-t);return{img:o.toDataURL('image/png'),w:o.width,h:o.height}}
+// squishies saved before there was a real shelf get a new picture
+function retake(){const old=shelf.filter(x=>!x.w);if(!old.length)return;const now=st,s=sel;sel=-1;for(const x of old){st=valid(JSON.parse(JSON.stringify(x.st)));setShape();paint();dress();Object.assign(x,portrait())}st=now;sel=s;setShape();paint();dress();store('squishy-shelf',shelf)}
+const PROPS=[`<svg class="prop" viewBox="0 0 80 100" aria-hidden="true"><path d="M40 62Q6 56 8 22Q36 26 40 62Q44 18 74 14Q76 52 40 62Q34 30 40 2Q52 30 40 62" fill="#3f9d5a"/><path d="M16 60h48l-7 40H23z" fill="#e3174e"/><path d="M12 56h56v12H12z" fill="#f04a76"/></svg>`,`<svg class="prop" viewBox="0 0 90 100" aria-hidden="true"><path d="M6 22h18v78H6z" fill="#ffc21a"/><path d="M26 34h16v66H26z" fill="#19a8c9"/><path d="M50 32l17-6 21 70-14 4H70z" fill="#9a63dd"/><path d="M6 34h18v7H6zM26 46h16v6H26z" fill="#fff"/></svg>`];
+let tidy=false,fresh=false;const across=()=>clamp(Math.floor(B.clientWidth/125),3,6);
+function boards(){const n=across(),rows=max(2,Math.ceil((shelf.length+1)/n)),end=rows*n;let h='';
+  for(let y=0;y<rows;y++){h+=`<div class="board" style="grid-template-columns:repeat(${n},minmax(0,1fr))">`;
+    for(let i=y*n;i<y*n+n;i++){const x=shelf[i];h+='<div class="spot">'+(x?`<button class="toy${fresh&&!i?' new':''}" data-open="${i}"><img alt="" style="width:${min(100,(+x.w||150)/1.95)}%" src="${/^data:image\/png;base64,[\w+/=]+$/.test(x.img)?x.img:''}"><span>${esc(x.st.name||'Squishy')}</span></button>${tidy?`<button class="del" data-del="${i}" aria-label="Take ${esc(x.st.name||'Squishy')} off the shelf">Take off</button>`:''}`:i===end-1?PROPS[0]:i===end-n?PROPS[1]:'')+'</div>'}
+    h+='</div>'}
+  fresh=false;return h}
 
 /* ---------- Squish physics: every squash is a set of springs ---------- */
 const spr=t=>({x:t,v:0,t,r:t}),S={sx:spr(1),sy:spr(1),sz:spr(1),tw:spr(0),lx:spr(0),lz:spr(0),a0:spr(0),a1:spr(0),x0:spr(0),y0:spr(0),z0:spr(0),x1:spr(0),y1:spr(0),z1:spr(0)};
@@ -543,7 +568,8 @@ function show(top){
     h+=`<div class="scroll" id="cats">${(hol?['Holiday',...CATS]:CATS).map(c=>`<button class="chip" data-cat="${c}" aria-pressed="${c===cat}">${c==='Holiday'?HOL[hol]:c}</button>`).join('')}</div>${cards('d',Object.keys(D).filter(k=>D[k].t===cat&&(!D[k].h||D[k].h.split(' ').includes(hol))))}${st.decs.length?'<div class="row" style="margin-top:14px"><button class="chip" data-clear="1">Take everything off</button></div>':''}`}
   if(tab==='Scene'){const now=scenery();h=`<div class="grid" style="grid-template-columns:repeat(auto-fill,minmax(104px,1fr))">${Object.keys(BG).filter(k=>!BG[k].h||k===hol).sort((a,b)=>!!BG[b].h-!!BG[a].h).map(k=>`<button class="card" data-bg="${k}" aria-pressed="${k===now}">${pic(k)}${BG[k].n}</button>`).join('')}</div>`}
   if(tab==='Squish')h=`<h2>Hold a button, then let go</h2><div class="moves">${Object.keys(MOVES).map(m=>`<button class="big" data-m="${m}">${m}</button>`).join('')}</div><h2>How it bounces back</h2><div class="row">${['Bouncy','Slow rise'].map(f=>`<button class="chip" data-feel="${f}" aria-pressed="${f===feel}">${f}</button>`).join('')}</div><p>Poke your squishy with a finger, or press and pull it. On a touch screen, two fingers work too.</p><p><b>Squishes so far: <span id="count">${count}</span></b></p>`;
-  if(tab==='Shelf')h=`<div class="row"><button class="chip" data-save="1" aria-pressed="true">Put ${esc(st.name||'Squishy')} on the shelf</button><button class="chip" data-new="1">Start a new one</button></div><p id="note" role="status">${shelf.length?'Tap a squishy to play with it.':'Your shelf is empty. Squishies you save will wait here.'}</p><div class="grid">${shelf.map((s,i)=>`<div><button class="card" style="width:100%" data-open="${i}"><img alt="" src="${/^data:image\/png;base64,[\w+/=]+$/.test(s.img)?s.img:''}">${esc(s.st.name)}</button><button class="del" data-del="${i}" aria-label="Remove ${esc(s.st.name)}">Remove</button></div>`).join('')}</div>`;
+  B.classList.toggle('wall',tab==='Shelf');
+  if(tab==='Shelf'){retake();if(!shelf.length)tidy=false;h=`<div class="row"><button class="chip" data-save="1" aria-pressed="true">Put ${esc(st.name||'Squishy')} on the shelf</button><button class="chip" data-new="1">Start a new one</button>${shelf.length?`<button class="chip" data-tidy="1">${tidy?'Done':'Tidy up'}</button>`:''}</div><p id="note" role="status">${tidy?'Which one should come off?':shelf.length?'Tap a squishy to play with it.':'Your shelf is empty. Squishies you save will sit here.'}</p>${boards()}`}
   B.innerHTML=h;B.scrollTop=top?0:y;if(cx)$('cats')?.scrollTo(cx,0);
   B.querySelectorAll('[data-s]').forEach(b=>b.prepend(thumb('s',b.dataset.s)));B.querySelectorAll('[data-d]').forEach(b=>b.prepend(thumb('d',b.dataset.d)));
   B.querySelectorAll('[data-m]').forEach(b=>hold(b,b.dataset.m));
@@ -564,15 +590,16 @@ B.addEventListener('click',e=>{const b=e.target.closest('button');if(!b)return;c
   if(q.dc&&d){mark();d.c=q.dc;dress(sel);keep();show();pop()}
   if(q.clear){mark();st.decs=[];sel=-1;dress();keep();show();pop()}
   if(q.feel){feel=q.feel;store('squishy-feel',feel);show()}
-  if(q.save){shelf.unshift({st:JSON.parse(snap()),img:portrait()});const ok=store('squishy-shelf',shelf);if(!ok)shelf.shift();show();$('note').textContent=ok?`${st.name||'Your squishy'} is on the shelf.`:'The shelf is full, or this browser is not letting it save.';boing()}
+  if(q.save){shelf.unshift({st:JSON.parse(snap()),...portrait()});fresh=true;tidy=false;const ok=store('squishy-shelf',shelf);if(!ok){shelf.shift();fresh=false}show();$('note').textContent=ok?`${st.name||'Your squishy'} is on the shelf.`:'The shelf is full, or this browser is not letting it save.';boing()}
+  if(q.tidy){tidy=!tidy;show()}
   if(q.new)swap({...starter(),name:'Squishy',pat:0,decs:[]}),tab='Shape',show(true);
   if(q.open)swap(valid(JSON.parse(JSON.stringify(shelf[q.open].st))));
-  if(q.del){if(b.dataset.sure){shelf.splice(+q.del,1);store('squishy-shelf',shelf);show()}else{b.dataset.sure=1;b.textContent='Really remove?'}}
+  if(q.del){if(b.dataset.sure){shelf.splice(+q.del,1);store('squishy-shelf',shelf);show()}else{b.dataset.sure=1;b.textContent='Sure?'}}
 });
 let mixing=false;
 B.addEventListener('input',e=>{const k=e.target.id.replace('mix-','');if(k!=='c'&&k!=='c2')return;if(!mixing){mark();mixing=true}st[k]=e.target.value;paint();keep()});
 B.addEventListener('change',e=>{if(e.target.id.startsWith('mix-')){mixing=false;refresh();show()}});
-$('tabs').addEventListener('click',e=>{const b=e.target.closest('button');if(!b)return;tab=b.textContent;if(tab!=='Decorate')pick(-1);show(true)});
+$('tabs').addEventListener('click',e=>{const b=e.target.closest('button');if(!b)return;tab=b.textContent;tidy=false;if(tab!=='Decorate')pick(-1);show(true)});
 $('tabs').addEventListener('keydown',e=>{const k={ArrowLeft:-1,ArrowRight:1}[e.key];if(k){tab=TABS[(TABS.indexOf(tab)+k+TABS.length)%TABS.length];if(tab!=='Decorate')pick(-1);show(true);$('tab-'+tab).focus()}});
 $('undo').onclick=()=>{if(!past.length)return;st=JSON.parse(past.pop());sel=-1;refresh();show();pop()};
 const any=a=>a[Math.floor(Math.random()*a.length)],of=(t)=>any(Object.keys(D).filter(k=>D[k].t===t));
@@ -596,7 +623,7 @@ function tick(now){const dt=min(.05,(now-last)/1000||0);last=now;clock+=dt;for(l
   settleView();root.rotation.set(0,yaw,0);root.position.y=-U.uB.value-.02+jump;pad.rotation.x=scene.rotation.x=0;
   scene.rotation.x=pitch-.06;const k=(S.sx.x+S.sz.x)/2*(1-min(.5,jump*.25));shade.scale.set(k,1,k);shade.material.opacity=1-min(.6,jump*.4);
   flash*=exp(-dt*3);pickMat.emissiveIntensity=.03+.4*flash;draw();requestAnimationFrame(tick)}
-hang();document.addEventListener('visibilitychange',()=>{if(!document.hidden)show()});refresh();past=[];keep();$('msg').remove();const ro=new ResizeObserver(fit);ro.observe($('stage'));fit();show();requestAnimationFrame(tick);
+hang();document.addEventListener('visibilitychange',()=>{if(!document.hidden)show()});refresh();past=[];keep();$('msg').remove();let wide=0;const ro=new ResizeObserver(()=>{fit();if(wide!==across()){wide=across();if(tab==='Shelf')show()}});ro.observe($('stage'));fit();show();requestAnimationFrame(tick);
 window.claude?.hot?.snapshot?.(()=>({st}));
 }
 const hot=window.claude?.hot;hot?.ready?hot.ready(start):start(hot?.data);
